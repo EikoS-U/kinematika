@@ -1,0 +1,3874 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 3D Kinematika: Dinamika Gerak 1D & 2D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-body: #EFE9D8;
+      --bg-left: #F9F4E7;
+      --bg-right: #F8F3E6;
+      --bg-card: #FFFDF7;
+      --bg-bottom: #EDE4CE;
+      --border-warm: #DECFAF;
+      --border-strong: #D5C5A3;
+      --text-main: #2C241B;
+      --text-muted: #4A3E31;
+      --accent-terracotta: #C84B31;
+      --accent-emerald: #1E7F5C;
+      --accent-amber: #C87D12;
+      --accent-teal: #176B87;
+      --accent-plum: #7B3F8E;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(222, 207, 175, 0.35);
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C7B48E;
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A9936A;
+    }
+
+    /* App Layout */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* Top Header & Navigation */
+    #top-bar {
+      background: linear-gradient(135deg, #FAF3E0 0%, #F2E8CF 100%);
+      border-bottom: 2px solid var(--border-strong);
+      flex-shrink: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(44, 36, 27, 0.06);
+    }
+
+    .accent-stripe {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, #C84B31 0%, #C87D12 25%, #1E7F5C 50%, #176B87 75%, #7B3F8E 100%);
+    }
+
+    /* Middle 3-Column Workspace */
+    #workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #left-panel {
+      width: 285px;
+      min-width: 260px;
+      max-width: 300px;
+      background-color: var(--bg-left);
+      border-right: 1.5px solid var(--border-warm);
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #center-stage {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #DFEAE4 0%, #E9EFE6 55%, #F2EAD8 100%);
+    }
+
+    #right-panel {
+      width: 325px;
+      min-width: 280px;
+      max-width: 345px;
+      background-color: var(--bg-right);
+      border-left: 1.5px solid var(--border-warm);
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Horizontal Info + Identity Footer */
+    #bottom-bar {
+      background-color: var(--bg-bottom);
+      border-top: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    /* Control Cards */
+    .ctrl-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-warm);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 3px rgba(44, 36, 27, 0.04);
+    }
+
+    .ctrl-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Buttons */
+    .tab-btn {
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn-1d {
+      background: rgba(200, 75, 49, 0.1);
+      color: #9E341E;
+      border-color: rgba(200, 75, 49, 0.28);
+    }
+    .tab-btn-1d.active {
+      background: linear-gradient(135deg, #C84B31, #D96528);
+      color: #FFFDF7;
+      box-shadow: 0 3px 10px rgba(200, 75, 49, 0.32);
+    }
+    .tab-btn-2d {
+      background: rgba(23, 107, 135, 0.1);
+      color: #115369;
+      border-color: rgba(23, 107, 135, 0.28);
+    }
+    .tab-btn-2d.active {
+      background: linear-gradient(135deg, #176B87, #1E7F5C);
+      color: #FFFDF7;
+      box-shadow: 0 3px 10px rgba(23, 107, 135, 0.32);
+    }
+
+    .mod-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-warm);
+      background: #FFFDF7;
+      color: var(--text-muted);
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .mod-pill:hover {
+      background: #FAF0D7;
+      color: var(--text-main);
+    }
+    .mod-pill.active-1d {
+      background: #C84B31;
+      color: #FFFDF7;
+      border-color: #A63A23;
+      box-shadow: 0 2px 6px rgba(200, 75, 49, 0.28);
+    }
+    .mod-pill.active-2d {
+      background: #176B87;
+      color: #FFFDF7;
+      border-color: #105066;
+      box-shadow: 0 2px 6px rgba(23, 107, 135, 0.28);
+    }
+
+    .mode-btn {
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-warm);
+      background: #FAF5E8;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .mode-btn:hover {
+      background: #F3E9D2;
+      color: var(--text-main);
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #1E7F5C, #176B87);
+      color: #FFFDF7;
+      border-color: #145C43;
+      box-shadow: 0 2px 6px rgba(30, 127, 92, 0.25);
+    }
+
+    /* Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: #E2D5B8;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #C84B31;
+      border: 2px solid #FFFDF7;
+      box-shadow: 0 1px 4px rgba(44, 36, 27, 0.35);
+      cursor: pointer;
+    }
+
+    /* Concept Cards Right Panel */
+    .concept-card {
+      border-radius: 12px;
+      padding: 11px 12px;
+      border: 1px solid rgba(44, 36, 27, 0.08);
+      border-left-width: 4px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .card-ivory { background: #FEF7E0; border-left-color: #C87D12; }
+    .card-sage  { background: #EAF5EC; border-left-color: #1E7F5C; }
+    .card-peach { background: #FDEEE6; border-left-color: #C84B31; }
+    .card-sky   { background: #E8F3F8; border-left-color: #176B87; }
+    .card-plum  { background: #F4ECF7; border-left-color: #7B3F8E; }
+
+    /* Clean Math Formatting */
+    .math-box {
+      background: rgba(255, 253, 247, 0.85);
+      border: 1px solid var(--border-warm);
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin: 5px 0;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 14px;
+      color: #2C241B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-weight: 700;
+      font-style: italic;
+    }
+    .vec::before {
+      content: "→";
+      position: absolute;
+      top: -0.62em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.7em;
+      font-style: normal;
+      font-weight: 700;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.9em;
+      line-height: 1.15;
+    }
+    .frac .num {
+      border-bottom: 1.3px solid #2C241B;
+      padding: 0 3px 1px;
+    }
+    .frac .den {
+      padding: 1px 3px 0;
+    }
+
+    /* 3D Canvas & Overlays */
+    #three-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    #three-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    #canvas-2d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      background: #F6F1E3;
+      z-index: 8;
+    }
+    #label-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+      shape-rendering: geometricPrecision;
+      text-rendering: geometricPrecision;
+    }
+
+    /* Graph Overlay (Pojok Kanan Bawah • Siap HiDPI/FHD) */
+    #graph-widget {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      width: 288px;
+      background: rgba(255, 253, 247, 0.96);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(44, 36, 27, 0.14);
+      z-index: 15;
+      overflow: hidden;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Camera Hint */
+    #cam-hint {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(255, 253, 247, 0.85);
+      border: 1px solid var(--border-warm);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    /* Telemetry Box */
+    .tele-item {
+      background: #FFFDF7;
+      border: 1px solid var(--border-warm);
+      border-radius: 8px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .tele-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .tele-val {
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mandatory Identity Footer */
+    #identity-footer {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: rgba(135, 62, 52, 0.76);
+      padding: 4px 10px 5px;
+      background: rgba(222, 207, 175, 0.45);
+      border-top: 1px solid rgba(196, 176, 140, 0.55);
+    }
+
+    /* Responsive adjustments for smaller screens */
+    @media (max-width: 1024px) {
+      #left-panel { width: 235px; min-width: 220px; }
+      #right-panel { width: 260px; min-width: 240px; }
+      #graph-widget { width: 235px; }
+    }
+    @media (max-width: 768px) {
+      html, body { overflow: auto; }
+      #app-shell { height: auto; min-height: 100vh; overflow: visible; }
+      #workspace { flex-direction: column; overflow: visible; }
+      #left-panel, #right-panel { width: 100%; max-width: none; border: none; border-bottom: 1.5px solid var(--border-warm); }
+      #center-stage { height: 55vh; min-height: 360px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app-shell">
+  <!-- 1. BLOK ATAS: Header + Tab Utama + Submenu Modul -->
+  <header id="top-bar">
+    <div class="accent-stripe"></div>
+    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm" style="background: linear-gradient(135deg, #C84B31, #C87D12);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFDF7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight" style="color: #2C241B; line-height: 1.15;">
+            Lab 3D Kinematika: Dinamika Gerak 1D &amp; 2D
+          </h1>
+          <p class="text-[11px] font-medium" style="color: #6B5B47;">
+            Laboratorium Virtual Interaktif 3D • Visualisasi Vektor, Lintasan &amp; Grafik Real-Time
+          </p>
+        </div>
+      </div>
+
+      <!-- Tab Utama -->
+      <div class="flex items-center gap-2">
+        <button id="tab-1d" class="tab-btn tab-btn-1d active" onclick="switchTab('1d')">
+          <span>●</span> Gerak 1 Dimensi
+        </button>
+        <button id="tab-2d" class="tab-btn tab-btn-2d" onclick="switchTab('2d')">
+          <span>◆</span> Gerak 2 Dimensi
+        </button>
+      </div>
+    </div>
+
+    <!-- Baris 2: Submenu Modul -->
+    <div id="submenu-bar" class="px-3 pb-2 flex items-center gap-1.5 overflow-x-auto"></div>
+  </header>
+
+  <!-- WORKSPACE 3 KOLOM: Kiri (Kontrol), Tengah (Canvas 3D), Kanan (Penjelasan) -->
+  <main id="workspace">
+    <!-- 2. BLOK PANEL KIRI: Kontrol Animasi -->
+    <aside id="left-panel">
+      <!-- Kontrol Putar & Kecepatan -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">
+          <span>▶</span> Kendali Simulasi
+        </div>
+        <div class="flex gap-2 mb-2.5">
+          <button id="btn-play" onclick="togglePlay()" class="flex-1 py-1.5 px-3 rounded-lg font-bold text-xs text-white shadow-sm transition active:scale-95" style="background: #1E7F5C;">
+            ⏸ Jeda
+          </button>
+          <button id="btn-reset" onclick="resetSim()" class="py-1.5 px-3 rounded-lg font-bold text-xs border transition active:scale-95" style="background: #FAF0D7; border-color: #D5C5A3; color: #2C241B;">
+            ↺ Ulang
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-semibold text-[#5A4B3A]">Kecepatan:</span>
+          <div class="flex gap-1" id="speed-btns">
+            <button data-spd="0.25" onclick="setSpeed(0.25)" class="spd-btn px-2 py-0.5 rounded text-[11px] font-bold border border-[#DECFAF] bg-[#FAF5E8] text-[#4A3E31]">0.25×</button>
+            <button data-spd="0.5" onclick="setSpeed(0.5)" class="spd-btn px-2 py-0.5 rounded text-[11px] font-bold border border-[#DECFAF] bg-[#FAF5E8] text-[#4A3E31]">0.5×</button>
+            <button data-spd="1" onclick="setSpeed(1)" class="spd-btn px-2 py-0.5 rounded text-[11px] font-bold border border-[#C84B31] bg-[#C84B31] text-white">1×</button>
+            <button data-spd="2" onclick="setSpeed(2)" class="spd-btn px-2 py-0.5 rounded text-[11px] font-bold border border-[#DECFAF] bg-[#FAF5E8] text-[#4A3E31]">2×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode / Proses Spesifik -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">
+          <span>⚙</span> Mode / Proses Spesifik
+        </div>
+        <div id="mode-list" class="flex flex-col gap-1.5"></div>
+      </div>
+
+      <!-- Parameter Fisika (Dinamis) -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">
+          <span>🎛</span> Parameter Fisika
+        </div>
+        <div id="params-container" class="flex flex-col gap-2.5"></div>
+        <div id="extra-actions" class="mt-2.5 flex flex-col gap-1.5"></div>
+      </div>
+
+      <!-- Tampilan & Kamera -->
+      <div class="ctrl-card">
+        <div class="ctrl-title">
+          <span>👁</span> Lapisan Visual &amp; Kamera
+        </div>
+        <div class="flex flex-col gap-1.5 text-xs font-medium text-[#3D3226]">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="chk-labels" checked onchange="toggleOption('labels', this.checked)" class="accent-[#1E7F5C] w-3.5 h-3.5" />
+            Label Bagian 3D &amp; Garis Penunjuk
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="chk-vectors" checked onchange="toggleOption('vectors', this.checked)" class="accent-[#C84B31] w-3.5 h-3.5" />
+            Vektor Kecepatan &amp; Percepatan
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="chk-trail" checked onchange="toggleOption('trail', this.checked)" class="accent-[#C87D12] w-3.5 h-3.5" />
+            Jejak Lintasan / Stroboskop
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="chk-graph" checked onchange="toggleOption('graph', this.checked)" class="accent-[#176B87] w-3.5 h-3.5" />
+            Grafik Real-Time
+          </label>
+        </div>
+        <button onclick="resetCamera()" class="mt-2.5 w-full py-1.5 rounded-lg text-xs font-bold border transition active:scale-95" style="background: #E8F3F8; border-color: #B6D7E4; color: #115369;">
+          🎥 Reset Sudut Kamera 3D
+        </button>
+      </div>
+    </aside>
+    <!-- 3. BLOK TENGAH: Canvas Animasi 3D / 2D HD + SVG Label + Grafik Overlay -->
+    <section id="center-stage">
+      <div id="three-container"></div>
+      <canvas id="canvas-2d"></canvas>
+      <svg id="label-svg"></svg>
+      <div id="cam-hint">Seret: Putar 3D • Gulir: Zoom • Klik Kanan: Geser</div>
+
+      <!-- Grafik Real-Time Overlay -->
+      <div id="graph-widget">
+        <div class="px-2.5 py-1.5 flex items-center justify-between border-b border-[#DECFAF]" style="background: #FAF3E0;">
+          <span id="graph-title" class="text-[11.5px] font-bold text-[#2C241B]">Grafik Real-Time</span>
+          <button onclick="toggleGraphMinimize()" id="btn-graph-min" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#EFE4C8] text-[#4A3E31]">−</button>
+        </div>
+        <div id="graph-body" class="p-1.5">
+          <canvas id="graph-canvas" style="width: 100%; height: 170px; display: block;"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. BLOK KANAN: Penjelasan Konsep & Dinamika Proses Spesifik -->
+    <aside id="right-panel">
+      <div id="explanation-content" class="flex flex-col gap-2.5"></div>
+    </aside>
+  </main>
+
+  <!-- 5. BAGIAN BAWAH HORIZONTAL: Telemetri + Ringkasan Fakta Kunci + Catatan Kaki Identitas -->
+  <footer id="bottom-bar">
+    <div class="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div id="telemetry-strip" class="flex items-center gap-2 overflow-x-auto"></div>
+      <div id="key-fact-strip" class="text-[11.5px] font-semibold px-2.5 py-1 rounded-lg border border-[#D5C5A3]" style="background: #FEF7E0; color: #5B3E11;"></div>
+    </div>
+    <div id="identity-footer">
+      Lab 3D Kinematika: Dinamika Gerak 1D &amp; 2D - Zulaikah - MTsN 7 Madiun
+    </div>
+  </footer>
+</div>
+
+<script>
+/* ============================================================================
+   1. DATA MODUL & PENJELASAN KONSEP DINAMIS (10 MODUL LENGKAP)
+   ============================================================================ */
+const MODULES = [
+  // ================= TAB 1: GERAK 1 DIMENSI =================
+  {
+    id: 'm1_posisi',
+    tab: '1d',
+    name: 'Posisi, Jarak & Perpindahan',
+    modes: [
+      {
+        id: 'bolak_balik',
+        label: 'Maju & Mundur (Lintasan A–F)',
+        badge: 'Gerak 1D • Lintasan Bolak-Balik',
+        title: 'Posisi, Jarak Tempuh & Perpindahan',
+        coreConcept: 'Posisi <b>x</b> menyatakan letak suatu benda terhadap titik acuan (x = 0 m). Dalam model partikel, seluruh mobil diwakili oleh satu titik acuan. Ketika benda bergerak maju lalu berbalik arah, panjang seluruh lintasan disebut <b>jarak tempuh (d)</b> yang selalu positif, sedangkan selisih posisi akhir dan awal disebut <b>perpindahan (Δx)</b> yang memiliki arah (+ atau −).',
+        processAnalysis: 'Pada proses ini, mobil mulai dari titik A (+30 m), melaju ke kanan hingga titik B (+52 m pada t = 10 s), lalu berbalik arah ke kiri melintasi titik acuan x = 0 m pada t = 30 s hingga berhenti di titik F (−53 m pada t = 50 s). Perhatikan bahwa jarak tempuh total mencapai <b>127 m</b>, sedangkan perpindahannya hanya <b>−83 m</b> (ke kiri).',
+        equations: [
+          'Δx = x<sub>f</sub> − x<sub>i</sub>',
+          'v<sub>x,rata</sub> = <span class="frac"><span class="num">Δx</span><span class="den">Δt</span></span> &nbsp;&nbsp;|&nbsp;&nbsp; v<sub>laju,rata</sub> = <span class="frac"><span class="num">d</span><span class="den">Δt</span></span>',
+          'v<sub>x</sub> = lim<sub>Δt→0</sub> <span class="frac"><span class="num">Δx</span><span class="den">Δt</span></span> = <span class="frac"><span class="num">dx</span><span class="den">dt</span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Besar kecepatan rata-rata <b>TIDAK SAMA</b> dengan kelajuan rata-rata jika benda berbalik arah! Jika mobil kembali ke titik awal, perpindahan dan kecepatan rata-ratanya nol, tetapi jarak dan kelajuan rata-ratanya tidak nol.',
+        keyFact: 'Gradien garis sekan (biru) pada grafik x-t = kecepatan rata-rata; gradien garis singgung (hijau) = kecepatan sesaat.',
+        params: []
+      },
+      {
+        id: 'kuadratik',
+        label: 'Gerak Kuadratik & Berbalik Arah',
+        badge: 'Gerak 1D • Fungsi x(t) = −4t + 2t²',
+        title: 'Kecepatan Sesaat & Titik Balik',
+        coreConcept: 'Jika posisi dinyatakan sebagai fungsi matematika kontinu terhadap waktu, gerak benda diketahui secara lengkap di setiap saat. Kecepatan sesaat adalah turunan pertama posisi terhadap waktu (v<sub>x</sub> = dx/dt).',
+        processAnalysis: 'Mobil bergerak mengikuti fungsi <b>x(t) = −4t + 2t²</b>. Selama 1 detik pertama (t < 1 s), kecepatan bernilai negatif sehingga mobil bergerak ke kiri. Tepat pada <b>t = 1,0 s</b> (x = −2 m), garis singgung grafik x-t mendatar (v<sub>x</sub> = 0) dan mobil berhenti sesaat sebelum berbalik melaju ke kanan.',
+        equations: [
+          'x(t) = −4t + 2t<sup>2</sup>',
+          'v<sub>x</sub>(t) = <span class="frac"><span class="num">dx</span><span class="den">dt</span></span> = −4 + 4t'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Kurva parabola pada grafik x-t <b>BUKAN</b> bentuk lintasan melengkung di jalan! Mobil tetap bergerak lurus satu dimensi sepanjang sumbu-x (maju-mundur).',
+        keyFact: 'Saat benda berbalik arah pada gerak 1D, kecepatan sesaatnya tepat bernilai nol (v_x = 0 m/s).',
+        params: []
+      },
+      {
+        id: 'konstan',
+        label: 'Kecepatan Konstan (GLB)',
+        badge: 'Model Partikel • Kecepatan Konstan',
+        title: 'Partikel dengan Kecepatan Konstan',
+        coreConcept: 'Ketika benda menempuh perpindahan yang sama dalam setiap selang waktu yang sama sepanjang garis lurus, kecepatan sesaatnya selalu sama dengan kecepatan rata-ratanya.',
+        processAnalysis: 'Atur posisi awal <b>x<sub>i</sub></b> dan kecepatan konstan <b>v<sub>x</sub></b>. Grafik x-t berbentuk garis lurus dengan kemiringan (gradien) tetap sebesar v<sub>x</sub>. Tanda positif berarti bergerak ke kanan (+x), tanda negatif berarti bergerak ke kiri (−x).',
+        equations: [
+          'x<sub>f</sub> = x<sub>i</sub> + v<sub>x</sub> t'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Besar kecepatan sesaat selalu sama dengan kelajuan sesaat (|v<sub>x</sub>| = kelajuan), karena pada selang waktu sangat kecil Δt → 0 benda tidak sempat berbalik arah.',
+        keyFact: 'Pada kecepatan konstan, grafik posisi terhadap waktu selalu berupa garis lurus bergradien tetap.',
+        params: [
+          { id: 'xi', label: 'Posisi Awal (xᵢ)', min: -40, max: 40, step: 2, val: -20, unit: 'm' },
+          { id: 'vx', label: 'Kecepatan Konstan (vₓ)', min: -15, max: 15, step: 1, val: 8, unit: 'm/s' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm2_diagram',
+    tab: '1d',
+    name: 'Diagram Gerak & Percepatan',
+    modes: [
+      {
+        id: 'konstan',
+        label: 'Kecepatan Konstan (a = 0)',
+        badge: 'Diagram Stroboskop • a = 0',
+        title: 'Diagram Gerak Kecepatan Konstan',
+        coreConcept: 'Diagram gerak stroboskopik memotret posisi benda pada selang waktu Δt yang sama persis. Jarak antar bayangan stroboskop secara langsung menggambarkan besar kecepatan benda.',
+        processAnalysis: 'Bayangan mobil muncul dengan jarak antar posisi yang <b>sama rata</b>. Panjang panah vektor kecepatan (merah) tidak pernah berubah dan tidak ada panah percepatan karena Δv = 0.',
+        equations: [
+          'a<sub>x</sub> = <span class="frac"><span class="num">dv<sub>x</sub></span><span class="den">dt</span></span> = 0',
+          'v<sub>xf</sub> = v<sub>xi</sub> = konstan'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Benda yang bergerak cepat tidak berarti memiliki percepatan. Selama kecepatannya tidak berubah, percepatannya tetap nol.',
+        keyFact: 'Jarak antar bayangan stroboskop yang seragam menandakan percepatan nol (kecepatan konstan).',
+        params: [
+          { id: 'v0', label: 'Kecepatan Awal (vₓᵢ)', min: 2, max: 18, step: 1, val: 10, unit: 'm/s' },
+          { id: 'dtStrobe', label: 'Selang Kilatan (Δt)', min: 0.4, max: 1.5, step: 0.1, val: 0.8, unit: 's' }
+        ]
+      },
+      {
+        id: 'dipercepat_kanan',
+        label: 'Dipercepat ke Kanan (v > 0, a > 0)',
+        badge: 'Diagram Stroboskop • v & a Searah (+)',
+        title: 'Percepatan Searah Kecepatan (+x)',
+        coreConcept: 'Percepatan adalah laju perubahan kecepatan terhadap waktu. Jika arah vektor percepatan <b>searah</b> dengan vektor kecepatan, maka kelajuan benda bertambah (dipercepat).',
+        processAnalysis: 'Mobil bergerak ke kanan (v > 0) dengan percepatan ke kanan (a > 0). Terlihat jarak antar bayangan stroboskop semakin renggang dan panah merah kecepatan semakin panjang setiap detik.',
+        equations: [
+          'a<sub>x,rata</sub> = <span class="frac"><span class="num">v<sub>xf</sub> − v<sub>xi</sub></span><span class="den">Δt</span></span> > 0'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Panah percepatan (ungu) tetap sama panjangnya pada percepatan konstan, sedangkan panah kecepatan (merah) terus memanjang.',
+        keyFact: 'Jika v dan a searah, benda mengalami penambahan kelajuan (dipercepat).',
+        params: [
+          { id: 'v0', label: 'Kecepatan Awal (vₓᵢ)', min: 0, max: 12, step: 1, val: 3, unit: 'm/s' },
+          { id: 'ax', label: 'Percepatan (aₓ)', min: 1, max: 8, step: 0.5, val: 3.5, unit: 'm/s²' },
+          { id: 'dtStrobe', label: 'Selang Kilatan (Δt)', min: 0.4, max: 1.5, step: 0.1, val: 0.7, unit: 's' }
+        ]
+      },
+      {
+        id: 'diperlambat_kanan',
+        label: 'Diperlambat ke Kanan (v > 0, a < 0)',
+        badge: 'Diagram Stroboskop • v & a Berlawanan',
+        title: 'Pengereman: v dan a Berlawanan Arah',
+        coreConcept: 'Ketika vektor percepatan berlawanan arah dengan vektor kecepatan (seperti saat menginjak rem), gaya hambat menarik berlawanan arah gerak sehingga kelajuan berkurang.',
+        processAnalysis: 'Mobil mula-mula melaju ke kanan (v > 0), tetapi percepatan mengarah ke kiri (a < 0). Jarak antar bayangan stroboskop makin rapat dan panah kecepatan memendek hingga berhenti sesaat.',
+        equations: [
+          'v<sub>x</sub> > 0 &nbsp;dan&nbsp; a<sub>x</sub> < 0 &nbsp;⇒&nbsp; Diperlambat'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Jika percepatan konstan negatif terus bekerja setelah benda berhenti sesaat, benda tidak diam selamanya melainkan akan berbalik arah dan dipercepat ke kiri!',
+        keyFact: 'Benda melambat bukan semata karena a negatif, melainkan karena arah v dan a saling berlawanan.',
+        params: [
+          { id: 'v0', label: 'Kecepatan Awal (vₓᵢ)', min: 8, max: 24, step: 1, val: 18, unit: 'm/s' },
+          { id: 'ax', label: 'Percepatan (aₓ)', min: -8, max: -1, step: 0.5, val: -3.5, unit: 'm/s²' },
+          { id: 'dtStrobe', label: 'Selang Kilatan (Δt)', min: 0.4, max: 1.5, step: 0.1, val: 0.7, unit: 's' }
+        ]
+      },
+      {
+        id: 'dipercepat_kiri',
+        label: 'Dipercepat ke Kiri (v < 0, a < 0)',
+        badge: 'Bongkar Miskonsepsi • a < 0 Dipercepat!',
+        title: 'Percepatan Negatif yang Mempercepat!',
+        coreConcept: 'Tanda negatif (−) pada percepatan hanya menunjukkan arah ke sumbu-x negatif (ke kiri), <b>bukan</b> berarti perlambatan!',
+        processAnalysis: 'Mobil melaju ke kiri (v < 0) sekaligus menerima percepatan ke kiri (a < 0). Karena v dan a <b>searah</b>, jarak antar bayangan stroboskop semakin renggang ke kiri dan kelajuan justru <b>BERTAMBAH</b>!',
+        equations: [
+          'v<sub>x</sub> < 0 &nbsp;dan&nbsp; a<sub>x</sub> < 0 &nbsp;⇒&nbsp; Dipercepat ke kiri'
+        ],
+        misconception: '<b>Cegah Miskonsepsi Kritis:</b> Jangan pernah menyamakan "percepatan negatif" dengan "perlambatan". Selalu bandingkan tanda (arah) v dan a: searah = makin cepat, berlawanan = melambat.',
+        keyFact: 'v negatif dan a negatif berarti keduanya searah ke kiri sehingga benda semakin cepat.',
+        params: [
+          { id: 'v0', label: 'Kecepatan Awal (vₓᵢ)', min: -12, max: -1, step: 1, val: -3, unit: 'm/s' },
+          { id: 'ax', label: 'Percepatan (aₓ)', min: -8, max: -1, step: 0.5, val: -3.5, unit: 'm/s²' },
+          { id: 'dtStrobe', label: 'Selang Kilatan (Δt)', min: 0.4, max: 1.5, step: 0.1, val: 0.7, unit: 's' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm3_aplikasi',
+    tab: '1d',
+    name: 'Percepatan Konstan & Aplikasi',
+    modes: [
+      {
+        id: 'kapal_induk',
+        label: 'Pendaratan Jet di Kapal Induk',
+        badge: 'Aplikasi GLBB • Pengereman Ekstrem',
+        title: 'Pendaratan Jet dengan Kabel Penahan',
+        coreConcept: 'Pada percepatan konstan, hubungan antara kecepatan, posisi, percepatan, dan waktu dirangkum dalam persamaan kinematika utama. Kecepatan rata-rata sama dengan rata-rata aritmetika v<sub>xi</sub> dan v<sub>xf</sub>.',
+        processAnalysis: 'Jet tempur menyentuh dek kapal induk dengan kecepatan tinggi <b>v<sub>xi</sub></b> dan dikaitkan oleh kabel penahan elastis hingga berhenti total (v<sub>xf</sub> = 0) dalam waktu <b>t<sub>henti</sub></b>. Perhatikan efek asap ban dan tarikan kabel penahan!',
+        equations: [
+          'a<sub>x</sub> = <span class="frac"><span class="num">v<sub>xf</sub> − v<sub>xi</sub></span><span class="den">t</span></span>',
+          'x<sub>f</sub> = x<sub>i</sub> + <span class="frac"><span class="num">1</span><span class="den">2</span></span>(v<sub>xi</sub> + v<sub>xf</sub>)t',
+          'v<sub>xf</sub><sup>2</sup> = v<sub>xi</sub><sup>2</sup> + 2a<sub>x</sub>(x<sub>f</sub> − x<sub>i</sub>)'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Jarak henti bertambah secara kuadratis terhadap kecepatan awal jika percepatan tetap (x<sub>f</sub> ∝ v<sub>xi</sub>²), bukan sekadar linier.',
+        keyFact: 'Pada v_xi = 63 m/s dan t = 2,0 s, perlambatan mencapai −31,5 m/s² (~3,2 g) dengan jarak henti 63 m.',
+        params: [
+          { id: 'vJet', label: 'Kecepatan Sentuh (vₓᵢ)', min: 40, max: 80, step: 1, val: 63, unit: 'm/s' },
+          { id: 'tStop', label: 'Waktu Berhenti (t)', min: 1.5, max: 4.0, step: 0.1, val: 2.0, unit: 's' }
+        ]
+      },
+      {
+        id: 'pengejaran',
+        label: 'Pengejaran Motor Patroli',
+        badge: 'Aplikasi Gabungan • GLB vs GLBB',
+        title: 'Menyusul Kendaraan: GLB vs GLBB',
+        coreConcept: 'Dua benda dapat dimodelkan dengan model berbeda secara bersamaan: mobil pelanggar sebagai partikel berkecepatan konstan (GLB), dan motor patroli sebagai partikel berpercepatan konstan (GLBB).',
+        processAnalysis: 'Mobil merah melaju konstan melewati papan reklame (x = 0). Setelah jeda <b>t<sub>jeda</sub></b>, motor patroli mengejar dari keadaan diam dengan percepatan <b>a<sub>p</sub></b>. Titik temu terjadi saat x<sub>patroli</sub>(t) = x<sub>mobil</sub>(t) — terlihat jelas sebagai perpotongan garis lurus dan parabola di grafik x-t!',
+        equations: [
+          'x<sub>mobil</sub> = x<sub>0</sub> + v<sub>mobil</sub> t',
+          'x<sub>patroli</sub> = <span class="frac"><span class="num">1</span><span class="den">2</span></span> a<sub>p</sub> t<sup>2</sup>',
+          't<sub>temu</sub> = <span class="frac"><span class="num">v<sub>m</sub> + √(v<sub>m</sub><sup>2</sup> + 2a<sub>p</sub>x<sub>0</sub>)</span><span class="den">a<sub>p</sub></span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Motor patroli <b>BELUM</b> menyusul mobil saat kecepatannya sama dengan mobil; pada saat itu jarak keduanya justru paling jauh! Motor baru menyusul saat luas di bawah kurva v-t keduanya sama.',
+        keyFact: 'Perpotongan kurva parabola (patroli) dan garis lurus (mobil) pada grafik x-t menandai momen penyusulan.',
+        params: [
+          { id: 'vCar', label: 'Kecepatan Mobil (vₘ)', min: 20, max: 55, step: 1, val: 45, unit: 'm/s' },
+          { id: 'tDelay', label: 'Jeda Mulai Patroli', min: 0.5, max: 3.0, step: 0.5, val: 1.0, unit: 's' },
+          { id: 'aPol', label: 'Percepatan Patroli (aₚ)', min: 1.5, max: 6.0, step: 0.5, val: 3.0, unit: 'm/s²' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm4_jatuhbebas',
+    tab: '1d',
+    name: 'Benda Jatuh Bebas',
+    modes: [
+      {
+        id: 'gedung',
+        label: 'Lemparan Vertikal dari Atap Gedung',
+        badge: 'Gerak Vertikal • aᵧ = −g Konstan',
+        title: 'Benda Dilempar Vertikal ke Atas',
+        coreConcept: 'Benda jatuh bebas adalah benda yang bergerak bebas hanya di bawah pengaruh gravitasi, baik dijatuhkan dari diam maupun dilempar ke atas/bawah. Percepatannya selalu konstan mengarah ke bawah: a<sub>y</sub> = −g.',
+        processAnalysis: 'Batu dilempar vertikal ke atas dari atap gedung setinggi <b>H</b> dengan kecepatan awal <b>v<sub>yi</sub></b>. Amati empat titik penting: (A) Saat dilempar, (B) Titik puncak tertinggi di mana v<sub>y</sub> = 0, (C) Saat kembali sejajar atap dengan v<sub>y</sub> = −v<sub>yi</sub>, dan (D) Saat menyentuh tanah.',
+        equations: [
+          'v<sub>yf</sub> = v<sub>yi</sub> − g t',
+          'y<sub>f</sub> = y<sub>i</sub> + v<sub>yi</sub> t − <span class="frac"><span class="num">1</span><span class="den">2</span></span> g t<sup>2</sup>',
+          'h<sub>puncak</sub> = <span class="frac"><span class="num">v<sub>yi</sub><sup>2</sup></span><span class="den">2g</span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi Kritis:</b> Di titik puncak tertinggi, kecepatan vertikal memang nol (v<sub>y</sub> = 0), <b>TETAPI percepatan gravitasi TIDAK NOL!</b> Percepatan tetap a<sub>y</sub> = −9,80 m/s² menunjuk ke bawah.',
+        keyFact: 'Pada ketinggian yang sama saat naik dan turun, kelajuan benda identik namun arahnya berlawanan.',
+        params: [
+          { id: 'vyi', label: 'Kecepatan Awal (vᵧᵢ)', min: 0, max: 35, step: 1, val: 20, unit: 'm/s' },
+          { id: 'hBuild', label: 'Tinggi Gedung (H)', min: 15, max: 75, step: 5, val: 50, unit: 'm' },
+          { id: 'grav', label: 'Gravitasi (g)', min: 1.6, max: 15.0, step: 0.2, val: 9.8, unit: 'm/s²' }
+        ]
+      },
+      {
+        id: 'vakum_udara',
+        label: 'Palu vs Bulu (Udara vs Vakum Bumi/Bulan)',
+        badge: 'Eksperimen Jatuh Bebas • Massa Tidak Berpengaruh',
+        title: 'Jatuh Bebas di Udara vs Ruang Hampa',
+        coreConcept: 'Tanpa hambatan udara, semua benda di dekat permukaan planet jatuh dengan percepatan gravitasi yang persis sama, tidak bergantung pada massa maupun bentuknya.',
+        processAnalysis: 'Bandingkan jatuhnya <b>Palu Logam</b> dan <b>Bulu Burung</b> dari ketinggian sama. Di udara Bumi, hambatan udara memperlambat bulu. Namun dalam <b>Tabung Vakum Bumi</b> atau di <b>Permukaan Bulan (g = 1,62 m/s²)</b>, keduanya menyentuh dasar pada saat yang persis bersamaan!',
+        equations: [
+          'y(t) = H − <span class="frac"><span class="num">1</span><span class="den">2</span></span> g t<sup>2</sup>',
+          't<sub>jatuh</sub> = √(<span class="frac"><span class="num">2H</span><span class="den">g</span></span>)'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Benda yang lebih berat tidak jatuh lebih cepat dalam ruang hampa. Perbedaan waktu jatuh di kehidupan sehari-hari semata-mata disebabkan oleh gaya hambat udara.',
+        keyFact: 'Di ruang vakum, palu berat dan bulu ringan mengalami percepatan identik dan tiba bersamaan.',
+        params: [
+          { id: 'env', label: 'Lingkungan (0:Udara, 1:Vakum Bumi, 2:Bulan)', min: 0, max: 2, step: 1, val: 1, unit: '' },
+          { id: 'hDrop', label: 'Ketinggian Jatuh (H)', min: 15, max: 60, step: 5, val: 40, unit: 'm' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm5_kalkulus',
+    tab: '1d',
+    name: 'Kalkulus Kinematika (Integral)',
+    modes: [
+      {
+        id: 'konstan',
+        label: 'Kecepatan Konstan (Luas Persegi Panjang)',
+        badge: 'Kalkulus • Integral Tentu',
+        title: 'Perpindahan sebagai Luas di Bawah Kurva v-t',
+        coreConcept: 'Jika posisi diturunkan menghasilkan kecepatan (v = dx/dt), maka kebalikannya: kecepatan diintegralkan terhadap waktu menghasilkan perpindahan (Δx). Secara geometris, integral tentu sama dengan luas daerah di bawah kurva v<sub>x</sub>(t).',
+        processAnalysis: 'Karena v<sub>x</sub>(t) = v<sub>0</sub> konstan, kurva v-t berupa garis mendatar. Jumlah luas seluruh balok Riemann persis sama dengan luas persegi panjang: <b>Δx = v<sub>0</sub> · t</b>.',
+        equations: [
+          'Δx = ∫<sub>0</sub><sup>t</sup> v<sub>x</sub>(t) dt = v<sub>0</sub> t'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Luas di bawah kurva v-t menghasilkan <b>perpindahan (Δx)</b>, bukan posisi akhir x<sub>f</sub>. Untuk memperoleh x<sub>f</sub>, tambahkan posisi awal x<sub>i</sub>.',
+        keyFact: 'Luas setiap balok tipis (v_avg · Δt) mewakili perpindahan kecil Δx_n pada selang waktu tersebut.',
+        params: [
+          { id: 'nRect', label: 'Jumlah Partisi Riemann (N)', min: 3, max: 50, step: 1, val: 12, unit: 'balok' },
+          { id: 'v0', label: 'Kecepatan Konstan (v₀)', min: 4, max: 20, step: 1, val: 12, unit: 'm/s' }
+        ]
+      },
+      {
+        id: 'linier',
+        label: 'Percepatan Konstan (Luas Trapesium)',
+        badge: 'Kalkulus • Derivasi Persamaan GLBB',
+        title: 'Menurunkan x = v₀t + ½at² dari Integral',
+        coreConcept: 'Dengan membagi selang waktu menjadi N partisi kecil Δt<sub>n</sub> dan mengambil limit N → ∞ (Δt → 0), jumlahan Riemann konvergen menjadi luas eksak trapesium di bawah garis miring v<sub>x</sub>(t) = v<sub>0</sub> + a·t.',
+        processAnalysis: 'Geser slider <b>Jumlah Partisi N</b> dari 3 ke 50! Amati bagaimana kesalahan tangga balok Riemann menghilang dan luas totalnya tepat mendekati hasil integral eksak v<sub>0</sub>t + ½at².',
+        equations: [
+          'Δx = ∫<sub>0</sub><sup>t</sup> (v<sub>0</sub> + a t) dt = v<sub>0</sub> t + <span class="frac"><span class="num">1</span><span class="den">2</span></span> a t<sup>2</sup>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Persamaan GLBB bukanlah rumus hafalan ajaib, melainkan konsekuensi langsung dari integrasi percepatan konstan terhadap waktu.',
+        keyFact: 'Makin besar jumlah partisi N (Δt → 0), luas jumlahan Riemann makin tepat mendekati perpindahan eksak.',
+        params: [
+          { id: 'nRect', label: 'Jumlah Partisi Riemann (N)', min: 3, max: 50, step: 1, val: 10, unit: 'balok' },
+          { id: 'v0', label: 'Kecepatan Awal (v₀)', min: 2, max: 15, step: 1, val: 5, unit: 'm/s' },
+          { id: 'acc', label: 'Percepatan (a)', min: 1, max: 6, step: 0.5, val: 3, unit: 'm/s²' }
+        ]
+      },
+      {
+        id: 'kuadratik',
+        label: 'Percepatan Berubah: v(t) = 24 − 1,5t²',
+        badge: 'Kalkulus • Percepatan Non-Konstan',
+        title: 'Integral untuk Percepatan Berubah',
+        coreConcept: 'Ketika percepatan berubah terhadap waktu, rumus GLBB biasa <b>tidak berlaku</b>. Kalkulus integral dan diferensial menjadi satu-satunya cara eksak untuk menghitung perpindahan dan percepatan sesaat.',
+        processAnalysis: 'Kecepatan partikel berkurang melengkung sesuai <b>v<sub>x</sub>(t) = 24 − 1,5t²</b>. Turunannya memberikan percepatan berubah a<sub>x</sub>(t) = −3t. Perhatikan saat kurva melewati nol (t = 4 s), balok luas berada di bawah sumbu-t (perpindahan negatif/mundur).',
+        equations: [
+          'v<sub>x</sub>(t) = 24 − 1,5t<sup>2</sup> &nbsp;⇒&nbsp; a<sub>x</sub>(t) = −3t',
+          'Δx = ∫<sub>0</sub><sup>t</sup> (24 − 1,5t<sup>2</sup>) dt = 24t − 0,5t<sup>3</sup>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Luas di bawah sumbu waktu (saat v<sub>x</sub> < 0) bernilai negatif karena partikel sedang bergerak mundur ke arah −x.',
+        keyFact: 'Jika percepatan tidak konstan, gunakan integrasi untuk posisi dan diferensiasi untuk percepatan.',
+        params: [
+          { id: 'nRect', label: 'Jumlah Partisi Riemann (N)', min: 4, max: 50, step: 1, val: 14, unit: 'balok' }
+        ]
+      }
+    ]
+  },
+
+  // ================= TAB 2: GERAK 2 DIMENSI =================
+  {
+    id: 'm6_vektor2d',
+    tab: '2d',
+    name: 'Vektor 2D & Independensi Gerak',
+    modes: [
+      {
+        id: 'air_hockey',
+        label: 'Independensi Sumbu X & Y (Tiupan Udara)',
+        badge: 'Gerak 2D • Meja Air Hockey',
+        title: 'Prinsip Independensi Gerak X dan Y',
+        coreConcept: 'Gerak dalam dua dimensi dapat diuraikan menjadi dua gerak satu dimensi yang <b>saling bebas (independen)</b> pada sumbu x dan sumbu y yang saling tegak lurus.',
+        processAnalysis: 'Keping air hockey meluncur licin ke arah +x dengan v<sub>x</sub> konstan. Saat melintasi nosel udara di tengah meja (atau klik tombol tiupan), semburan angin mendorong keping tegak lurus ke arah +y. Amati panah merah <b>v<sub>x</sub> tetap sama panjangnya</b> — gaya di arah y sama sekali tidak mengubah gerak arah x!',
+        equations: [
+          '<span class="vec">r</span> = x î + y ĵ',
+          '<span class="vec">v</span> = v<sub>x</sub> î + v<sub>y</sub> ĵ'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Menambahkan kecepatan atau percepatan pada sumbu y tidak memperlambat ataupun mempercepat komponen kecepatan pada sumbu x.',
+        keyFact: 'Pengaruh pada sumbu y sama sekali tidak memengaruhi kecepatan pada sumbu x (saling independen).',
+        params: [
+          { id: 'vx', label: 'Kecepatan Awal X (vₓ)', min: 4, max: 18, step: 1, val: 10, unit: 'm/s' },
+          { id: 'puffVy', label: 'Tambahan Tiupan Y (Δvᵧ)', min: 2, max: 16, step: 1, val: 8, unit: 'm/s' }
+        ]
+      },
+      {
+        id: 'konstan2d',
+        label: 'Percepatan Konstan 2D (Superposisi)',
+        badge: 'Gerak 2D • Superposisi Vektor',
+        title: 'Kinematika Vektor Percepatan Konstan 2D',
+        coreConcept: 'Jika vektor percepatan konstan dalam besar dan arah, persamaan kinematika 1D berlaku secara terpisah untuk komponen x dan y, lalu digabungkan secara vektor.',
+        processAnalysis: 'Keping mulai dari pusat dengan v<sub>xi</sub>, v<sub>yi</sub> dan percepatan konstan a<sub>x</sub>, a<sub>y</sub>. Lintasan melengkung parabolik terbentuk dari superposisi gerak awal v<sub>i</sub>t dan pergeseran percepatan ½at².',
+        equations: [
+          '<span class="vec">v</span><sub>f</sub> = <span class="vec">v</span><sub>i</sub> + <span class="vec">a</span> t',
+          '<span class="vec">r</span><sub>f</sub> = <span class="vec">r</span><sub>i</sub> + <span class="vec">v</span><sub>i</sub> t + <span class="frac"><span class="num">1</span><span class="den">2</span></span> <span class="vec">a</span> t<sup>2</sup>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Arah vektor posisi akhir r<sub>f</sub>, kecepatan akhir v<sub>f</sub>, dan percepatan a pada umumnya <b>tidak sejajar</b> satu sama lain.',
+        keyFact: 'Kelajuan total dihitung dengan Pythagoras: v = √(v_x² + v_y²).',
+        params: [
+          { id: 'vxi', label: 'vₓᵢ Awal', min: -15, max: 20, step: 1, val: 12, unit: 'm/s' },
+          { id: 'vyi', label: 'vᵧᵢ Awal', min: -15, max: 15, step: 1, val: -10, unit: 'm/s' },
+          { id: 'ax', label: 'Percepatan aₓ', min: -6, max: 8, step: 0.5, val: 3.5, unit: 'm/s²' },
+          { id: 'ay', label: 'Percepatan aᵧ', min: -6, max: 6, step: 0.5, val: 0, unit: 'm/s²' }
+        ]
+      },
+      {
+        id: 'limit_vektor',
+        label: 'Limit Vektor Perpindahan Δr → Garis Singgung',
+        badge: 'Gerak 2D • Kecepatan Sesaat 2D',
+        title: 'Arah Kecepatan Sesaat Selalu Menyinggung Lintasan',
+        coreConcept: 'Kecepatan rata-rata searah dengan vektor perpindahan Δr = r<sub>f</sub> − r<sub>i</sub>. Saat selang waktu Δt diperkecil mendekati nol, titik B mendekati titik A dan arah Δr mendekati garis singgung kurva.',
+        processAnalysis: 'Geser slider <b>Selang Waktu Δt</b> menuju nilai terkecil! Amati panah perpindahan Δr (biru) berputar semakin sejajar dengan panah kecepatan sesaat v (hijau) yang menyinggung lintasan lengkung.',
+        equations: [
+          'Δ<span class="vec">r</span> = <span class="vec">r</span><sub>f</sub> − <span class="vec">r</span><sub>i</sub>',
+          '<span class="vec">v</span> = lim<sub>Δt→0</sub> <span class="frac"><span class="num">Δ<span class="vec">r</span></span><span class="den">Δt</span></span> = <span class="frac"><span class="num">d<span class="vec">r</span></span><span class="den">dt</span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Besar perpindahan |Δr| pada lintasan lengkung selalu lebih kecil daripada panjang jarak tempuh sebenarnya sepanjang kurva.',
+        keyFact: 'Vektor kecepatan sesaat 2D selalu menyinggung lintasan dan searah dengan arah gerak.',
+        params: [
+          { id: 'dtLim', label: 'Selang Waktu (Δt)', min: 0.1, max: 2.5, step: 0.1, val: 1.8, unit: 's' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm7_proyektil',
+    tab: '2d',
+    name: 'Gerak Proyektil (Parabola)',
+    modes: [
+      {
+        id: 'datar',
+        label: 'Peluncuran Datar & Sudut Komplementer',
+        badge: 'Proyektil • Lintasan Simetris',
+        title: 'Gerak Proyektil di Permukaan Datar',
+        coreConcept: 'Gerak proyektil adalah gabungan gerak horizontal dengan kecepatan konstan (a<sub>x</sub> = 0) dan gerak vertikal jatuh bebas (a<sub>y</sub> = −g), menghasilkan lintasan parabola sempurna.',
+        processAnalysis: 'Amati bayangan proyeksi di sumbu X (bergerak seragam) dan di tiang Y (naik-turun jatuh bebas). Aktifkan perbandingan sudut untuk melihat bahwa <b>45°</b> memberi jangkauan R maksimum, sedangkan sudut komplementer (seperti <b>30° &amp; 60°</b> atau <b>15° &amp; 75°</b>) mendarat di titik R yang persis sama!',
+        equations: [
+          'h<sub>max</sub> = <span class="frac"><span class="num">v<sub>i</sub><sup>2</sup> sin<sup>2</sup>θ<sub>i</sub></span><span class="den">2g</span></span>',
+          'R = <span class="frac"><span class="num">v<sub>i</sub><sup>2</sup> sin(2θ<sub>i</sub>)</span><span class="den">g</span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Di titik puncak parabola, kecepatan total <b>TIDAK NOL</b> (masih ada v<sub>x</sub> = v<sub>i</sub> cos θ) dan percepatan gravitasi tetap −g ke bawah (tegak lurus terhadap v).',
+        keyFact: 'Pasangan sudut komplementer (θ₁ + θ₂ = 90°) menghasilkan jangkauan horizontal R yang sama persis.',
+        params: [
+          { id: 'vi', label: 'Kelajuan Awal (vᵢ)', min: 15, max: 55, step: 1, val: 35, unit: 'm/s' },
+          { id: 'theta', label: 'Sudut Elevasi (θ)', min: 10, max: 85, step: 1, val: 45, unit: '°' },
+          { id: 'grav', label: 'Gravitasi (g)', min: 1.6, max: 15, step: 0.2, val: 9.8, unit: 'm/s²' }
+        ]
+      },
+      {
+        id: 'target_jatuh',
+        label: 'Tembak Target Jatuh Bebas (Pasti Kena!)',
+        badge: 'Proyektil • Superposisi Gravitasi',
+        title: 'Membidik Target yang Dilepas Bersamaan',
+        coreConcept: 'Posisi proyektil dapat dipandang sebagai posisi garis lurus tanpa gravitasi (v<sub>i</sub>t) dikurangi jarak jatuh bebas (½gt²).',
+        processAnalysis: 'Meriam membidik lurus mengikuti garis laser ke target di tiang. Tepat saat peluru keluar, target dilepas jatuh bebas bersamaan! Karena peluru dan target sama-sama "jatuh" sejauh <b>½gt²</b> dari garis pandang dalam waktu yang sama, keduanya <b>PASTI bertumbukan di udara</b>!',
+        equations: [
+          'y<sub>target</sub> = x<sub>T</sub> tan θ − <span class="frac"><span class="num">1</span><span class="den">2</span></span> g t<sup>2</sup>',
+          'y<sub>peluru</sub> = x<sub>P</sub> tan θ − <span class="frac"><span class="num">1</span><span class="den">2</span></span> g t<sup>2</sup>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Anda tidak perlu membidik di bawah target yang jatuh bersamaan—selama gravitasi bekerja identik pada keduanya, bidikan lurus menjamin tumbukan.',
+        keyFact: 'Peluru jatuh sejauh ½gt² dari garis bidik lurus, persis sama dengan jarak jatuh target.',
+        params: [
+          { id: 'vi', label: 'Kelajuan Peluru (vᵢ)', min: 22, max: 55, step: 1, val: 34, unit: 'm/s' },
+          { id: 'targetH', label: 'Tinggi Target Awal', min: 12, max: 35, step: 1, val: 24, unit: 'm' }
+        ]
+      },
+      {
+        id: 'tebing_ski',
+        label: 'Peluncuran dari Tebing / Lereng Ski',
+        badge: 'Proyektil • Lintasan Tak Simetris',
+        title: 'Proyektil dari Ketinggian & Lereng Miring',
+        coreConcept: 'Ketika titik mendarat lebih rendah daripada titik peluncuran, lintasan tidak simetris sehingga rumus R = vᵢ² sin(2θ)/g tidak boleh digunakan langsung; gunakan persamaan posisi x(t) dan y(t).',
+        processAnalysis: 'Proyektil/pelompat ski meluncur dari tebing/tanjakan tinggi melintasi lereng miring bersudut <b>φ</b>. Sudut peluncuran optimal untuk jangkauan terjauh di lereng menurun adalah <b>θ<sub>opt</sub> = 45° − φ/2</b>.',
+        equations: [
+          'x(t) = (v<sub>i</sub> cos θ) t',
+          'y(t) = H + (v<sub>i</sub> sin θ) t − <span class="frac"><span class="num">1</span><span class="den">2</span></span> g t<sup>2</sup>',
+          'θ<sub>opt,lereng</sub> = 45° − <span class="frac"><span class="num">φ</span><span class="den">2</span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Rumus jangkauan R = vᵢ² sin(2θ)/g HANYA berlaku jika titik mendarat sejajar tingginya dengan titik peluncuran.',
+        keyFact: 'Pada lereng menurun bersudut φ = 35°, sudut peluncuran optimal turun menjadi 27,5°.',
+        params: [
+          { id: 'vi', label: 'Kelajuan Awal (vᵢ)', min: 15, max: 40, step: 1, val: 25, unit: 'm/s' },
+          { id: 'theta', label: 'Sudut Luncur (θ)', min: 0, max: 60, step: 1, val: 15, unit: '°' },
+          { id: 'slope', label: 'Sudut Lereng (φ)', min: 0, max: 40, step: 5, val: 30, unit: '°' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm8_melingkar',
+    tab: '2d',
+    name: 'Gerak Melingkar Beraturan',
+    modes: [
+      {
+        id: 'mobil_bundar',
+        label: 'Lintasan Mobil Bundar (v & r)',
+        badge: 'Gerak Melingkar • Percepatan Sentripetal',
+        title: 'Percepatan Sentripetal pada Kelajuan Konstan',
+        coreConcept: 'Meskipun kelajuan v konstan, benda dalam gerak melingkar beraturan <b>tetap mengalami percepatan</b> karena arah vektor kecepatannya terus berubah setiap saat.',
+        processAnalysis: 'Mobil melaju mengelilingi sirkuit bundar berjari-jari <b>r</b>. Panah merah <b>v</b> selalu menyinggung lintasan (tegak lurus jari-jari), sedangkan panah ungu <b>a<sub>c</sub></b> selalu mengarah tepat menuju pusat lingkaran!',
+        equations: [
+          'a<sub>c</sub> = <span class="frac"><span class="num">v<sup>2</sup></span><span class="den">r</span></span>',
+          'T = <span class="frac"><span class="num">2πr</span><span class="den">v</span></span> &nbsp;&nbsp;|&nbsp;&nbsp; ω = <span class="frac"><span class="num">2π</span><span class="den">T</span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Besar a<sub>c</sub> memang konstan, tetapi <b>vektor</b> percepatan sentripetal tidak konstan karena arahnya terus berputar mengikuti posisi objek menuju pusat.',
+        keyFact: 'Jika kelajuan digandakan (2v) pada radius sama, percepatan sentripetal menjadi 4 kali lipat!',
+        params: [
+          { id: 'v', label: 'Kelajuan Tangensial (v)', min: 4, max: 24, step: 1, val: 12, unit: 'm/s' },
+          { id: 'r', label: 'Jari-Jari Lintasan (r)', min: 6, max: 20, step: 1, val: 12, unit: 'm' }
+        ]
+      },
+      {
+        id: 'orbit_satelit',
+        label: 'Orbit Planet & Satelit (T & ω)',
+        badge: 'Gerak Melingkar • Orbit Kosmik',
+        title: 'Kecepatan Sudut & Periode Orbit',
+        coreConcept: 'Gerak satelit atau planet pada orbit melingkar dapat dinyatakan dengan periode <b>T</b> (waktu satu putaran penuh) dan kecepatan sudut <b>ω</b> (rad/s).',
+        processAnalysis: 'Satelit mengorbit planet Bumi 3D. Percepatan sentripetal dapat ditulis sebagai <b>a<sub>c</sub> = rω² = 4π²r / T²</b>. Makin kecil periode orbit T, makin besar kecepatan sudut ω.',
+        equations: [
+          'v = r ω',
+          'a<sub>c</sub> = r ω<sup>2</sup> = <span class="frac"><span class="num">4π<sup>2</sup> r</span><span class="den">T<sup>2</sup></span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Satelit yang mengorbit tetap jatuh bebas menuju pusat planet, namun kelajuan tangensialnya membuat lintasan jatuhnya melengkung mengikuti kelengkungan planet.',
+        keyFact: 'Satu putaran penuh (360°) setara dengan sudut 2π radian dalam waktu satu periode T.',
+        params: [
+          { id: 'omega', label: 'Kecepatan Sudut (ω)', min: 0.3, max: 2.5, step: 0.1, val: 1.0, unit: 'rad/s' },
+          { id: 'r', label: 'Radius Orbit (r)', min: 8, max: 20, step: 1, val: 14, unit: 'satuan' }
+        ]
+      },
+      {
+        id: 'komidi_putar',
+        label: 'Perbandingan Radius (Komidi Putar)',
+        badge: 'Gerak Melingkar • ω Sama, r Berbeda',
+        title: 'Pengaruh Jari-Jari pada ω yang Sama',
+        coreConcept: 'Dua titik pada benda tegar yang berputar (seperti komidi putar) memiliki kecepatan sudut ω dan periode T yang <b>sama persis</b>, namun kelajuan liniernya sebanding dengan jarak dari pusat (v = rω).',
+        processAnalysis: 'Objek biru (radius dalam r₁) dan objek merah (radius luar r₂) berputar bersama pada piringan. Objek luar menempuh keliling lebih jauh dalam waktu yang sama sehingga memiliki <b>v</b> dan <b>a<sub>c</sub></b> lebih besar!',
+        equations: [
+          'v<sub>luar</sub> = r<sub>2</sub> ω &gt; v<sub>dalam</sub> = r<sub>1</sub> ω',
+          'a<sub>c,luar</sub> = r<sub>2</sub> ω<sup>2</sup> &gt; a<sub>c,dalam</sub> = r<sub>1</sub> ω<sup>2</sup>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Meskipun kedua objek menyelesaikan putaran bersamaan, kelajuan linier dan percepatan sentripetal keduanya berbeda.',
+        keyFact: 'Pada kecepatan sudut ω tetap, kelajuan v dan percepatan sentripetal a_c berbanding lurus dengan jari-jari r.',
+        params: [
+          { id: 'omega', label: 'Kecepatan Sudut (ω)', min: 0.4, max: 2.2, step: 0.1, val: 1.1, unit: 'rad/s' },
+          { id: 'rIn', label: 'Radius Dalam (r₁)', min: 4, max: 10, step: 1, val: 6, unit: 'm' },
+          { id: 'rOut', label: 'Radius Luar (r₂)', min: 11, max: 19, step: 1, val: 15, unit: 'm' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm9_tangensial',
+    tab: '2d',
+    name: 'Percepatan Tangensial & Radial',
+    modes: [
+      {
+        id: 'dipercepat_bukit',
+        label: 'Mobil Dipercepat di Puncak Bukit',
+        badge: 'Lintasan Lengkung • aₜ > 0 & aᵣ ≠ 0',
+        title: 'Komponen Percepatan Tangensial & Radial',
+        coreConcept: 'Saat benda bergerak sepanjang lintasan lengkung sekaligus mengubah kelajuannya, percepatan total terurai menjadi dua komponen saling tegak lurus: <b>tangensial (a<sub>t</sub>)</b> pengubah kelajuan dan <b>radial (a<sub>r</sub>)</b> pengubah arah.',
+        processAnalysis: 'Mobil dipercepat (a<sub>t</sub> > 0, panah emas searah v) saat melintasi jalan melengkung. Lingkaran putus-putus biru menunjukkan lingkaran kelengkungan sesaat berjari-jari r. Resultan <b>a<sub>total</sub></b> (hijau) condong ke depan-dalam!',
+        equations: [
+          '<span class="vec">a</span> = <span class="vec">a</span><sub>r</sub> + <span class="vec">a</span><sub>t</sub>',
+          'a<sub>t</sub> = <span class="frac"><span class="num">dv</span><span class="den">dt</span></span> &nbsp;|&nbsp; a<sub>r</sub> = −<span class="frac"><span class="num">v<sup>2</sup></span><span class="den">r</span></span>',
+          'a = √(a<sub>r</sub><sup>2</sup> + a<sub>t</sub><sup>2</sup>)'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Pada lintasan lengkung yang dipercepat, vektor percepatan total <b>TIDAK</b> mengarah tepat ke pusat kelengkungan, melainkan membentuk sudut φ terhadap garis singgung.',
+        keyFact: 'a_t mengubah besar kelajuan, sedangkan a_r = v²/r mengubah arah vektor kecepatan.',
+        params: [
+          { id: 'at', label: 'Percepatan Tangensial (aₜ)', min: 0.5, max: 5.0, step: 0.5, val: 2.5, unit: 'm/s²' },
+          { id: 'v0', label: 'Kelajuan Awal (v₀)', min: 4, max: 14, step: 1, val: 7, unit: 'm/s' }
+        ]
+      },
+      {
+        id: 'diperlambat_tikungan',
+        label: 'Mobil Diperlambat di Tikungan',
+        badge: 'Lintasan Lengkung • aₜ < 0 (Rem)',
+        title: 'Pengereman di Lintasan Lengkung',
+        coreConcept: 'Ketika mobil mengerem di jalan melengkung, percepatan tangensial berlawanan arah dengan kecepatan (a<sub>t</sub> < 0) sementara percepatan radial tetap mengarah ke pusat kelengkungan.',
+        processAnalysis: 'Amati panah emas <b>a<sub>t</sub></b> menunjuk ke belakang berlawanan arah gerak mobil, sedangkan panah ungu <b>a<sub>r</sub></b> menunjuk ke pusat kelengkungan. Akibatnya vektor percepatan total condong ke belakang-dalam.',
+        equations: [
+          'a<sub>t</sub> < 0 (berlawanan <span class="vec">v</span>)',
+          'φ = tan<sup>−1</sup>(<span class="frac"><span class="num">a<sub>r</sub></span><span class="den">a<sub>t</sub></span></span>)'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Saat kelajuan menurun akibat rem, besar percepatan radial a<sub>r</sub> = v²/r juga ikut mengecil secara kuadratis.',
+        keyFact: 'Makin tajam tikungan (radius kelengkungan r makin kecil), makin besar percepatan radial a_r.',
+        params: [
+          { id: 'at', label: 'Percepatan Tangensial (aₜ)', min: -5.0, max: -0.5, step: 0.5, val: -2.0, unit: 'm/s²' },
+          { id: 'v0', label: 'Kelajuan Awal (v₀)', min: 10, max: 20, step: 1, val: 16, unit: 'm/s' }
+        ]
+      },
+      {
+        id: 'konstan_lengkung',
+        label: 'Kelajuan Konstan (Kasus Khusus aₜ = 0)',
+        badge: 'Lintasan Lengkung • Murni Radial',
+        title: 'Kasus Khusus: Percepatan Murni Radial',
+        coreConcept: 'Jika kelajuan dijaga konstan sepanjang lintasan lengkung, maka dv/dt = 0 sehingga percepatan tangensial lenyap (a<sub>t</sub> = 0) dan percepatan total persis sama dengan percepatan sentripetal.',
+        processAnalysis: 'Mobil melintasi jalan tikungan datar melengkung dengan kelajuan tetap. Panah emas a<sub>t</sub> bernilai nol, sehingga percepatan total <b>a</b> berimpit sempurna dengan <b>a<sub>r</sub></b> tegak lurus menuju pusat kelengkungan tikungan.',
+        equations: [
+          'a<sub>t</sub> = 0 &nbsp;⇒&nbsp; <span class="vec">a</span> = <span class="vec">a</span><sub>r</sub>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Gerak melingkar beraturan hanyalah kasus khusus dari gerak lengkung umum saat a<sub>t</sub> = 0 dan radius r konstan.',
+        keyFact: 'Jika kelajuan konstan di lintasan lengkung, percepatan selalu tegak lurus terhadap kecepatan.',
+        params: [
+          { id: 'v0', label: 'Kelajuan Konstan (v)', min: 5, max: 18, step: 1, val: 11, unit: 'm/s' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'm10_relatif',
+    tab: '2d',
+    name: 'Kecepatan Relatif (Sungai)',
+    modes: [
+      {
+        id: 'lurus_utara',
+        label: 'Haluan Lurus ke Utara (Hanyut ke Hilir)',
+        badge: 'Kecepatan Relatif • Transformasi Galilean',
+        title: 'Menyeberangi Sungai Berarus: Haluan Lurus',
+        coreConcept: 'Kecepatan benda yang diukur pengamat berbeda bergantung pada gerak kerangka acuannya. Kecepatan perahu terhadap Bumi (v<sub>bE</sub>) adalah jumlah vektor kecepatan perahu terhadap air (v<sub>br</sub>) dan kecepatan arus air terhadap Bumi (v<sub>rE</sub>).',
+        processAnalysis: 'Haluan perahu diarahkan tegak lurus ke utara. Arus sungai mendorong ke timur sehingga perahu bergerak miring ke hilir dengan kelajuan resultan <b>v<sub>bE</sub> = √(v<sub>br</sub>² + v<sub>rE</sub>²)</b> lebih cepat dari v<sub>br</sub>. Coba ganti Kerangka Kamera ke "Kerangka Sungai" untuk melihat sudut pandang air!',
+        equations: [
+          '<span class="vec">v</span><sub>bE</sub> = <span class="vec">v</span><sub>br</sub> + <span class="vec">v</span><sub>rE</sub>',
+          'v<sub>bE</sub> = √(v<sub>br</sub><sup>2</sup> + v<sub>rE</sub><sup>2</sup>) &nbsp;|&nbsp; θ = tan<sup>−1</sup>(<span class="frac"><span class="num">v<sub>rE</sub></span><span class="den">v<sub>br</sub></span></span>)'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Kedua pengamat (di tepi dan di atas air mengalir) mengukur kecepatan yang berbeda, namun <b>keduanya sama-sama benar</b> sesuai kerangka acuannya masing-masing.',
+        keyFact: 'Mengarahkan haluan lurus tegak lurus sungai menghasilkan waktu penyeberangan paling cepat.',
+        params: [
+          { id: 'vBoat', label: 'Kecepatan Perahu/Air (v_br)', min: 6, max: 18, step: 1, val: 10, unit: 'km/j' },
+          { id: 'vRiver', label: 'Kecepatan Arus (v_rE)', min: 0, max: 10, step: 1, val: 5, unit: 'km/j' }
+        ]
+      },
+      {
+        id: 'melawan_arus',
+        label: 'Mengarah ke Hulu (Tepat di Seberang)',
+        badge: 'Kecepatan Relatif • Kompensasi Arus',
+        title: 'Menuju Dermaga Tepat di Seberang Utara',
+        coreConcept: 'Agar lintasan riil terhadap tepi sungai lurus tepat ke utara, komponen timur-barat kecepatan perahu harus meniadakan kecepatan arus sungai.',
+        processAnalysis: 'Perahu memiringkan haluan ke barat-laut sebesar <b>θ = sin⁻¹(v<sub>rE</sub> / v<sub>br</sub>)</b>. Kecepatan penyeberangan efektif menjadi <b>v<sub>bE</sub> = √(v<sub>br</sub>² − v<sub>rE</sub>²)</b> (lebih kecil dari v<sub>br</sub>), sehingga perahu tiba tepat di dermaga target utara.',
+        equations: [
+          'v<sub>bE</sub> = √(v<sub>br</sub><sup>2</sup> − v<sub>rE</sub><sup>2</sup>)',
+          'sin θ = <span class="frac"><span class="num">v<sub>rE</sub></span><span class="den">v<sub>br</sub></span></span> &nbsp;(syarat v<sub>br</sub> &gt; v<sub>rE</sub>)'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Jika kecepatan arus sama dengan atau lebih besar dari kecepatan perahu (v<sub>rE</sub> ≥ v<sub>br</sub>), secara fisik mustahil menyeberang lurus tepat ke utara.',
+        keyFact: 'Semakin deras arus sungai, semakin besar sudut haluan ke hulu yang diperlukan agar tidak hanyut.',
+        params: [
+          { id: 'vBoat', label: 'Kecepatan Perahu/Air (v_br)', min: 8, max: 18, step: 1, val: 10, unit: 'km/j' },
+          { id: 'vRiver', label: 'Kecepatan Arus (v_rE)', min: 0, max: 7, step: 1, val: 5, unit: 'km/j' }
+        ]
+      },
+      {
+        id: 'balapan_2_perahu',
+        label: 'Perbandingan Balapan 2 Perahu',
+        badge: 'Kecepatan Relatif • Siapa Tiba Lebih Dulu?',
+        title: 'Balapan: Haluan Lurus vs Melawan Arus',
+        coreConcept: 'Waktu tempuh menyeberangi sungai hanya bergantung pada lebar sungai dibagi komponen kecepatan yang <b>tegak lurus</b> terhadap tepi sungai.',
+        processAnalysis: '<b>Perahu A (Merah)</b> mengarah lurus ke utara sehingga seluruh kecepatannya (v<sub>br</sub>) dipakai menyeberang. <b>Perahu B (Biru)</b> memiringkan haluan melawan arus sehingga komponen utaranya hanya √(v<sub>br</sub>² − v<sub>rE</sub>²). Hasilnya: <b>Perahu A selalu tiba lebih dulu!</b>',
+        equations: [
+          't<sub>A</sub> = <span class="frac"><span class="num">L</span><span class="den">v<sub>br</sub></span></span> &nbsp;&lt;&nbsp; t<sub>B</sub> = <span class="frac"><span class="num">L</span><span class="den">√(v<sub>br</sub><sup>2</sup> − v<sub>rE</sub><sup>2</sup>)</span></span>'
+        ],
+        misconception: '<b>Cegah Miskonsepsi:</b> Meski lintasan Perahu A lebih panjang karena miring, waktu tempuhnya lebih singkat karena laju resultannya lebih besar dan komponen utaranya maksimal.',
+        keyFact: 'Perahu berhaluan lurus (A) selalu mencapai seberang lebih cepat daripada perahu yang melawan arus (B).',
+        params: [
+          { id: 'vBoat', label: 'Kecepatan Perahu/Air (v_br)', min: 8, max: 18, step: 1, val: 10, unit: 'km/j' },
+          { id: 'vRiver', label: 'Kecepatan Arus (v_rE)', min: 2, max: 7, step: 1, val: 5, unit: 'km/j' }
+        ]
+      }
+    ]
+  }
+];
+
+/* ============================================================================
+   2. STATE GLOBAL APLIKASI
+   ============================================================================ */
+const AppState = {
+  activeTab: '1d',
+  activeModuleId: 'm1_posisi',
+  activeModeId: 'bolak_balik',
+  isPlaying: true,
+  simSpeed: 1.0,
+  simTime: 0,
+  params: {},
+  options: {
+    labels: true,
+    vectors: true,
+    trail: true,
+    graph: true
+  },
+  extraFlags: {
+    showCompAngles: false,
+    cameraFrame: 'earth', // 'earth' | 'river'
+    puffTriggered: false
+  },
+  graphMinimized: false
+};
+
+/* ============================================================================
+   3. TEKSTUR PROSEDURAL BERKUALITAS TINGGI (FHD 1024px • 100% OFFLINE CANVAS)
+   ============================================================================ */
+const Textures = {};
+function enhanceTexture(tex) {
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function initTextures() {
+  // 1. Aspal jalan raya resolusi tinggi (1024x1024)
+  {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#474B50'; ctx.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 18000; i++) {
+      const v = 56 + Math.random() * 34;
+      ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
+      ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
+    }
+    ctx.fillStyle = '#F4EBCE';
+    ctx.fillRect(0, 32, 1024, 24);
+    ctx.fillRect(0, 968, 1024, 24);
+    ctx.fillStyle = '#EAB308';
+    for (let x = 36; x < 1024; x += 184) ctx.fillRect(x, 498, 102, 28);
+    Textures.asphalt = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+
+  // 2. Dek Kapal Induk Baja (1024x1024)
+  {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#404852'; ctx.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 12000; i++) {
+      const v = 52 + Math.random() * 26;
+      ctx.fillStyle = `rgb(${v},${v + 4},${v + 9})`;
+      ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 3;
+    for (let y = 0; y < 1024; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke(); }
+    ctx.fillStyle = '#F59E0B'; ctx.fillRect(0, 48, 1024, 28); ctx.fillRect(0, 948, 1024, 28);
+    ctx.fillStyle = '#FFFDF7';
+    for (let x = 44; x < 1024; x += 160) ctx.fillRect(x, 498, 88, 28);
+    Textures.carrierDeck = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+
+  // 3. Rumput Hangat Natural (512x512)
+  {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#78A668'; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 9000; i++) {
+      const g = 138 + Math.random() * 44;
+      ctx.fillStyle = `rgb(${94 + Math.random() * 28},${g},${78 + Math.random() * 24})`;
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+    }
+    Textures.grass = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+
+  // 4. Air Sungai / Laut Riak Dinamis (1024x1024)
+  {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 1024);
+    grad.addColorStop(0, '#2B8A9E'); grad.addColorStop(0.5, '#349BB0'); grad.addColorStop(1, '#267E91');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 1024);
+    ctx.strokeStyle = 'rgba(235, 250, 255, 0.28)'; ctx.lineWidth = 4;
+    for (let y = 32; y < 1024; y += 56) {
+      ctx.beginPath();
+      for (let x = 0; x <= 1024; x += 24) {
+        const wy = y + Math.sin(x * 0.025 + y) * 7;
+        if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+    Textures.water = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+
+  // 5. Beton Gedung & Jendela (512x1024)
+  {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#D5C7B2'; ctx.fillRect(0, 0, 512, 1024);
+    for (let y = 40; y < 980; y += 88) {
+      for (let x = 44; x < 460; x += 104) {
+        ctx.fillStyle = '#3F5E72'; ctx.fillRect(x, y, 64, 52);
+        ctx.fillStyle = '#92BBD0'; ctx.fillRect(x + 6, y + 6, 24, 40);
+      }
+    }
+    Textures.building = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+
+  // 6. Permukaan Bulan Berkawah (512x512)
+  {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#A9A69E'; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 65; i++) {
+      const cx = Math.random() * 512, cy = Math.random() * 512, r = 10 + Math.random() * 38;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(110,108,100,0.45)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(215,212,205,0.55)'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    Textures.moon = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+
+  // 7. Meja Air Hockey Bergrid (1024x1024)
+  {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#FAF6EB'; ctx.fillRect(0, 0, 1024, 1024);
+    ctx.strokeStyle = 'rgba(23, 107, 135, 0.2)'; ctx.lineWidth = 2.5;
+    for (let i = 0; i <= 1024; i += 64) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(200, 75, 49, 0.42)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(512, 0); ctx.lineTo(512, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 512); ctx.lineTo(1024, 512); ctx.stroke();
+    Textures.airHockey = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+
+  // 8. Rambu Chevron Tikungan (Kuning-Hitam Tajam)
+  {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#F5B800'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#1E1E1E';
+    ctx.beginPath();
+    ctx.moveTo(55, 20); ctx.lineTo(140, 20); ctx.lineTo(220, 128); ctx.lineTo(140, 236); ctx.lineTo(55, 236); ctx.lineTo(135, 128);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1E1E1E'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, 242, 242);
+    Textures.chevron = enhanceTexture(new THREE.CanvasTexture(c));
+  }
+}
+
+/* ============================================================================
+   4. FACTORY OBJEK 3D HYPERREALISTIC DENGAN BORDERLINE HARMONIS
+   ============================================================================ */
+function addBorderline(mesh, outlineColorHex, scaleFactor = 1.045) {
+  const outlineMat = new THREE.MeshBasicMaterial({
+    color: outlineColorHex,
+    side: THREE.BackSide
+  });
+  const outline = new THREE.Mesh(mesh.geometry, outlineMat);
+  outline.scale.setScalar(scaleFactor);
+  mesh.add(outline);
+  return mesh;
+}
+
+function createCar3D(bodyColor = 0xC84B31, outlineColor = 0x5E1E11) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.28, metalness: 0.35 });
+  const cabinMat = new THREE.MeshStandardMaterial({ color: 0x2C3E50, roughness: 0.15, metalness: 0.6 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xDCDCDC, roughness: 0.3, metalness: 0.7 });
+
+  // Sasis utama
+  const chassis = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.72, 1.65), bodyMat), outlineColor, 1.04);
+  chassis.position.y = 0.65; chassis.castShadow = true; chassis.receiveShadow = true;
+  g.add(chassis);
+
+  // Kabin
+  const cabin = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.6, 1.42), cabinMat), 0x111A24, 1.04);
+  cabin.position.set(-0.15, 1.25, 0); cabin.castShadow = true;
+  g.add(cabin);
+
+  // Lampu depan & belakang
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xFFF4B8 });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xFF3B30 });
+  [-0.55, 0.55].forEach(z => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.32), headMat);
+    hl.position.set(1.7, 0.72, z); g.add(hl);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.32), tailMat);
+    tl.position.set(-1.7, 0.72, z); g.add(tl);
+  });
+
+  // Roda (4 buah)
+  g.userData.wheels = [];
+  const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.26, 20);
+  wheelGeo.rotateX(Math.PI / 2);
+  [[1.05, 0.85], [1.05, -0.85], [-1.05, 0.85], [-1.05, -0.85]].forEach(([x, z]) => {
+    const w = addBorderline(new THREE.Mesh(wheelGeo, wheelMat), 0x0A0A0A, 1.06);
+    w.position.set(x, 0.38, z); w.castShadow = true;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.28, 12).rotateX(Math.PI / 2), rimMat);
+    w.add(rim);
+    g.add(w);
+    g.userData.wheels.push(w);
+  });
+  return g;
+}
+
+function createJet3D() {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x5E738B, roughness: 0.32, metalness: 0.55 });
+  const darkOut = 0x222E3B;
+
+  const fuse = addBorderline(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 4.6, 16).rotateZ(-Math.PI / 2), hullMat), darkOut, 1.05);
+  fuse.position.y = 0.85; fuse.castShadow = true; g.add(fuse);
+
+  const nose = addBorderline(new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.2, 16).rotateZ(-Math.PI / 2), hullMat), darkOut, 1.05);
+  nose.position.set(2.9, 0.85, 0); g.add(nose);
+
+  const cockpit = addBorderline(new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), new THREE.MeshStandardMaterial({ color: 0x1F3A52, roughness: 0.1, metalness: 0.8 })), 0x0B1622, 1.05);
+  cockpit.scale.set(2.0, 0.75, 0.85); cockpit.position.set(1.1, 1.15, 0); g.add(cockpit);
+
+  const wing = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 4.4), hullMat), darkOut, 1.04);
+  wing.position.set(-0.2, 0.82, 0); wing.castShadow = true; g.add(wing);
+
+  const tail = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.1), new THREE.MeshStandardMaterial({ color: 0xC84B31, roughness: 0.4 })), 0x5E1E11, 1.05);
+  tail.position.set(-1.9, 1.45, 0); g.add(tail);
+
+  return g;
+}
+
+function createMotorcycle3D() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x176B87, roughness: 0.3, metalness: 0.4 });
+  const body = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.65, 0.55), bodyMat), 0x0A3240, 1.06);
+  body.position.y = 0.75; body.castShadow = true; g.add(body);
+
+  const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.2, 16).rotateX(Math.PI / 2);
+  const wMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+  [-0.75, 0.75].forEach(x => {
+    const w = new THREE.Mesh(wheelGeo, wMat); w.position.set(x, 0.35, 0); g.add(w);
+  });
+
+  // Strobo polisi
+  const sRed = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFF2222 }));
+  sRed.position.set(-0.4, 1.32, 0.18); g.add(sRed);
+  const sBlue = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0x2288FF }));
+  sBlue.position.set(-0.4, 1.32, -0.18); g.add(sBlue);
+  g.userData.strobes = [sRed, sBlue];
+  return g;
+}
+
+function createBoat3D(hullColor = 0xC84B31, outlineColor = 0x5E1E11) {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: hullColor, roughness: 0.35, metalness: 0.15 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0xFFFDF7, roughness: 0.4 });
+
+  const hull = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 2.8), hullMat), outlineColor, 1.05);
+  hull.position.y = 0.25; hull.castShadow = true; g.add(hull);
+
+  const bow = addBorderline(new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.1, 4).rotateY(Math.PI / 4).rotateX(Math.PI / 2), hullMat), outlineColor, 1.05);
+  bow.scale.set(1.0, 0.55, 1.0); bow.position.set(0, 0.25, -1.9); g.add(bow);
+
+  const cabin = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 1.1), deckMat), 0x8A7A62, 1.05);
+  cabin.position.set(0, 0.75, 0.1); g.add(cabin);
+  return g;
+}
+
+function createArrow3D(colorHex = 0xC84B31, outlineHex = 0x4A180D) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 });
+  const shaft = addBorderline(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 12), mat), outlineHex, 1.15);
+  shaft.position.y = 0.5;
+  const head = addBorderline(new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.55, 14), mat), outlineHex, 1.12);
+  head.position.y = 1.25;
+  g.add(shaft, head);
+  g.userData = { shaft, head };
+  return g;
+}
+
+function setArrow3D(arrow, origin, dirVec, length) {
+  if (!AppState.options.vectors || length < 0.08) {
+    arrow.visible = false;
+    return;
+  }
+  arrow.visible = true;
+  arrow.position.copy(origin);
+  const d = dirVec.clone().normalize();
+  arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+  const shaftLen = Math.max(0.1, length - 0.55);
+  arrow.userData.shaft.scale.set(1, shaftLen, 1);
+  arrow.userData.shaft.position.y = shaftLen / 2;
+  arrow.userData.head.position.y = shaftLen + 0.27;
+}
+
+function createTree3D(x, z, scale = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x7A5536, roughness: 0.9 }));
+  trunk.position.y = 0.9; trunk.castShadow = true;
+  const crown = addBorderline(new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 1), new THREE.MeshStandardMaterial({ color: 0x4A8B53, roughness: 0.8 })), 0x264D2C, 1.04);
+  crown.position.y = 2.5; crown.castShadow = true;
+  g.add(trunk, crown);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+/* ============================================================================
+   5. ENGINE 3D THREE.JS + ORBITCONTROLS + OVERLAY LABEL & GRAFIK
+   ============================================================================ */
+let scene, camera, renderer, controls, clock;
+let sceneRoot = new THREE.Group();
+let activeSim = null;
+
+function initThree() {
+  const container = document.getElementById('three-container');
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 600);
+  camera.position.set(0, 14, 34);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  container.appendChild(renderer.domElement);
+
+  // Pencahayaan Studio 3 Titik Hangat
+  const hemi = new THREE.HemisphereLight(0xFFFBF0, 0xB8C7B0, 0.85);
+  scene.add(hemi);
+
+  const dir = new THREE.DirectionalLight(0xFFF6E0, 0.95);
+  dir.position.set(28, 45, 30);
+  dir.castShadow = true;
+  dir.shadow.mapSize.width = 2048;
+  dir.shadow.mapSize.height = 2048;
+  dir.shadow.camera.near = 2;
+  dir.shadow.camera.far = 160;
+  dir.shadow.camera.left = -48;
+  dir.shadow.camera.right = 48;
+  dir.shadow.camera.top = 48;
+  dir.shadow.camera.bottom = -48;
+  dir.shadow.bias = -0.0005;
+  scene.add(dir);
+
+  const fill = new THREE.DirectionalLight(0xE8F3F8, 0.4);
+  fill.position.set(-25, 18, -20);
+  scene.add(fill);
+
+  scene.add(sceneRoot);
+
+  // OrbitControls untuk rotasi, zoom, dan geser 3D
+  if (typeof THREE.OrbitControls === 'function') {
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minDistance = 8;
+    controls.maxDistance = 120;
+  } else {
+    setupFallbackControls(renderer.domElement);
+  }
+
+  // ResizeObserver untuk 3D, Canvas 2D FHD & Grafik FHD
+  const ro = new ResizeObserver(() => {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (w > 0 && h > 0) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    resizeCanvas2D();
+    resizeGraphCanvas();
+  });
+  ro.observe(container);
+  resizeCanvas2D();
+  resizeGraphCanvas();
+
+  clock = new THREE.Clock();
+}
+
+function resizeCanvas2D() {
+  const c2d = document.getElementById('canvas-2d');
+  const stage = document.getElementById('center-stage');
+  if (!c2d || !stage) return;
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+  const w = stage.clientWidth || 800;
+  const h = stage.clientHeight || 500;
+  c2d.width = Math.round(w * dpr);
+  c2d.height = Math.round(h * dpr);
+}
+
+function resizeGraphCanvas() {
+  const gc = document.getElementById('graph-canvas');
+  if (!gc) return;
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+  const cssW = gc.clientWidth || 272;
+  const cssH = 170;
+  gc.width = Math.round(cssW * dpr);
+  gc.height = Math.round(cssH * dpr);
+}
+
+function setupFallbackControls(dom) {
+  let dragging = false, px = 0, py = 0;
+  dom.addEventListener('mousedown', e => { dragging = true; px = e.clientX; py = e.clientY; });
+  window.addEventListener('mouseup', () => dragging = false);
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const dx = (e.clientX - px) * 0.008, dy = (e.clientY - py) * 0.008;
+    px = e.clientX; py = e.clientY;
+    const r = camera.position.length();
+    let theta = Math.atan2(camera.position.x, camera.position.z) - dx;
+    let phi = Math.acos(Math.max(-0.95, Math.min(0.95, camera.position.y / r))) - dy;
+    phi = Math.max(0.2, Math.min(Math.PI / 2 - 0.05, phi));
+    camera.position.set(r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.cos(theta));
+    camera.lookAt(0, 0, 0);
+  });
+}
+
+function clearSceneRoot() {
+  while (sceneRoot.children.length > 0) {
+    const obj = sceneRoot.children[0];
+    sceneRoot.remove(obj);
+    obj.traverse(c => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        if (Array.isArray(c.material)) c.material.forEach(m => m.dispose());
+        else c.material.dispose();
+      }
+    });
+  }
+}
+
+function setCameraView(pos, target) {
+  camera.position.set(pos[0], pos[1], pos[2]);
+  if (controls) {
+    controls.target.set(target[0], target[1], target[2]);
+    controls.update();
+  } else {
+    camera.lookAt(target[0], target[1], target[2]);
+  }
+}
+
+/* ============================================================================
+   6. IMPLEMENTASI SIMULASI 3D UNTUK SELURUH 10 MODUL
+   ============================================================================ */
+function buildSimulation(modId, modeId) {
+  clearSceneRoot();
+  AppState.simTime = 0;
+  AppState.extraFlags.puffTriggered = false;
+
+  const builders = {
+    m1_posisi: buildMod1,
+    m2_diagram: buildMod2,
+    m3_aplikasi: buildMod3,
+    m4_jatuhbebas: buildMod4,
+    m5_kalkulus: buildMod5,
+    m6_vektor2d: buildMod6,
+    m7_proyektil: buildMod7,
+    m8_melingkar: buildMod8,
+    m9_tangensial: buildMod9,
+    m10_relatif: buildMod10
+  };
+  activeSim = (builders[modId] || buildMod1)(modeId);
+
+  const is2D = !!(activeSim && activeSim.is2D);
+  const threeEl = document.getElementById('three-container');
+  const c2dEl = document.getElementById('canvas-2d');
+  const svgEl = document.getElementById('label-svg');
+  const hintEl = document.getElementById('cam-hint');
+
+  if (is2D) {
+    threeEl.style.visibility = 'hidden';
+    c2dEl.style.display = 'block';
+    svgEl.innerHTML = '';
+    hintEl.textContent = 'Visualisasi 2D HD • Geser Partisi (N) untuk melihat konvergensi Integral Riemann';
+    resizeCanvas2D();
+  } else {
+    threeEl.style.visibility = 'visible';
+    c2dEl.style.display = 'none';
+    hintEl.textContent = 'Seret: Putar 3D • Gulir: Zoom • Klik Kanan: Geser';
+    if (activeSim && activeSim.defaultCam) {
+      setCameraView(activeSim.defaultCam.pos, activeSim.defaultCam.target);
+    }
+  }
+}
+
+// ---------- MODUL 1: POSISI, JARAK & PERPINDAHAN ----------
+function buildMod1(modeId) {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 60), new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  sceneRoot.add(ground);
+
+  const roadTex = Textures.asphalt.clone(); roadTex.needsUpdate = true; roadTex.repeat.set(16, 1);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(128, 7.5), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 }));
+  road.rotation.x = -Math.PI / 2; road.position.y = 0.03; road.receiveShadow = true;
+  sceneRoot.add(road);
+
+  // Patok meteran setiap 10 m (skala 1 unit 3D = 2 meter)
+  const scale = 0.5;
+  for (let m = -60; m <= 60; m += 10) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, m === 0 ? 3.2 : 1.4, 0.25), new THREE.MeshStandardMaterial({ color: m === 0 ? 0x176B87 : 0x8A7A62 }));
+    post.position.set(m * scale, m === 0 ? 1.6 : 0.7, -4.4);
+    sceneRoot.add(post);
+  }
+  [-48, -28, -8, 14, 34, 52].forEach(x => sceneRoot.add(createTree3D(x * scale, -8.5, 0.9)));
+
+  const car = createCar3D(0xC84B31, 0x5E1E11);
+  sceneRoot.add(car);
+
+  const dispArrow = createArrow3D(0x176B87, 0x0B3B4B);
+  sceneRoot.add(dispArrow);
+  const velArrow = createArrow3D(0x1E7F5C, 0x0E422F);
+  sceneRoot.add(velArrow);
+
+  // Pita jejak jarak (tidak terpotong sepanjang satu siklus)
+  const trailPts = [];
+  const trailGeo = new THREE.BufferGeometry();
+  const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xC87D12, linewidth: 2 }));
+  sceneRoot.add(trailLine);
+
+  const history = [];
+  let totalDist = 0, prevX = null, prevTDisp = -1, lastHistT = -1, lastParamSig = '';
+
+  // Interpolasi profil A-F (0:30, 10:52, 20:38, 30:0, 40:-37, 50:-53)
+  function evalAF(t) {
+    const pts = [[0, 30], [10, 52], [20, 38], [30, 0], [40, -37], [50, -53]];
+    const tt = Math.min(50, Math.max(0, t));
+    let i = Math.min(4, Math.floor(tt / 10));
+    const u = (tt - pts[i][0]) / 10;
+    const x0 = pts[i][1], x1 = pts[i + 1][1];
+    const s = u * u * (3 - 2 * u);
+    const x = x0 + (x1 - x0) * s;
+    const v = ((x1 - x0) * 6 * u * (1 - u)) / 10;
+    return { x, v };
+  }
+
+  function resetCycle() {
+    totalDist = 0;
+    prevX = null;
+    history.length = 0;
+    trailPts.length = 0;
+    lastHistT = -1;
+  }
+
+  return {
+    defaultCam: { pos: [0, 16, 36], target: [0, 1, 0] },
+    update(dt) {
+      const pSig = `${AppState.params.xi}_${AppState.params.vx}`;
+      if (modeId === 'konstan' && pSig !== lastParamSig) {
+        lastParamSig = pSig;
+        AppState.simTime = 0;
+        prevTDisp = -1;
+        resetCycle();
+      }
+
+      const maxT = modeId === 'bolak_balik' ? 50 : (modeId === 'kuadratik' ? 4.5 : 8);
+      const tDisp = AppState.simTime % maxT;
+      if (tDisp < prevTDisp) resetCycle();
+      prevTDisp = tDisp;
+
+      let x = 0, v = 0, xi = 0;
+      if (modeId === 'bolak_balik') {
+        const r = evalAF(tDisp);
+        x = r.x; v = r.v; xi = 30;
+      } else if (modeId === 'kuadratik') {
+        x = -4 * tDisp + 2 * tDisp * tDisp;
+        v = -4 + 4 * tDisp;
+        xi = 0;
+      } else {
+        xi = AppState.params.xi ?? -20;
+        v = AppState.params.vx ?? 8;
+        x = Math.max(-58, Math.min(58, xi + v * tDisp));
+      }
+
+      if (prevX !== null && dt > 0) totalDist += Math.abs(x - prevX);
+      prevX = x;
+
+      car.position.set(x * scale, 0.05, 0);
+      car.userData.wheels.forEach(w => w.rotation.z -= v * dt * 0.5);
+
+      const dx = x - xi;
+      setArrow3D(dispArrow, new THREE.Vector3(xi * scale, 2.3, 0), new THREE.Vector3(Math.sign(dx) || 1, 0, 0), Math.abs(dx) * scale);
+      setArrow3D(velArrow, new THREE.Vector3(x * scale, 2.9, 0), new THREE.Vector3(Math.sign(v) || 1, 0, 0), Math.abs(v) * 0.35);
+
+      // Rekam jejak grafik secara lengkap dari t = 0 tanpa membuang data sebelumnya
+      if (history.length === 0 || (tDisp - lastHistT >= maxT / 320 && tDisp > lastHistT)) {
+        history.push({ t: tDisp, x, v });
+        lastHistT = tDisp;
+        if (AppState.options.trail) {
+          trailPts.push(new THREE.Vector3(x * scale, 0.14, 0.5));
+          trailGeo.setFromPoints(trailPts);
+        }
+      }
+      trailLine.visible = AppState.options.trail && trailPts.length > 1;
+
+      const vAvg = tDisp > 0.05 ? dx / tDisp : v;
+      const spdAvg = tDisp > 0.05 ? totalDist / tDisp : Math.abs(v);
+
+      return {
+        telemetry: [
+          { label: 'Waktu t', val: tDisp.toFixed(1), unit: 's', color: '#2C241B' },
+          { label: 'Posisi x', val: x.toFixed(1), unit: 'm', color: '#C84B31' },
+          { label: 'Perpindahan Δx', val: dx.toFixed(1), unit: 'm', color: '#176B87' },
+          { label: 'Jarak d', val: totalDist.toFixed(1), unit: 'm', color: '#C87D12' },
+          { label: 'v Sesaat', val: v.toFixed(1), unit: 'm/s', color: '#1E7F5C' },
+          { label: 'v Rata / Laju', val: `${vAvg.toFixed(1)} / ${spdAvg.toFixed(1)}`, unit: 'm/s', color: '#7B3F8E' }
+        ],
+        labels3D: [
+          { id: 'origin', text: 'Titik Acuan (x = 0 m)', pos: new THREE.Vector3(0, 3.3, -4.4), color: '#176B87' },
+          { id: 'car', text: `Mobil (x = ${x.toFixed(1)} m)`, pos: new THREE.Vector3(x * scale, 1.8, 0), color: '#C84B31' },
+          { id: 'disp', text: `Perpindahan Δx = ${dx.toFixed(1)} m`, pos: new THREE.Vector3((xi + dx / 2) * scale, 2.6, 0), color: '#176B87' }
+        ],
+        graph: {
+          title: 'Grafik Posisi x(t) • Sekan & Singgung',
+          type: 'xt',
+          history,
+          maxT,
+          minY: modeId === 'kuadratik' ? -6 : -60,
+          maxY: modeId === 'kuadratik' ? 18 : 60,
+          curT: tDisp, curX: x, curV: v, xi,
+          legend: [
+            { label: 'x(t)', color: '#C84B31' },
+            { label: 'Sekan', color: '#176B87' },
+            { label: 'Singgung', color: '#1E7F5C' }
+          ]
+        }
+      };
+    }
+  };
+}
+
+// ---------- MODUL 2: DIAGRAM GERAK & PERCEPATAN ----------
+function buildMod2(modeId) {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 50), new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  sceneRoot.add(ground);
+
+  const roadTex = Textures.asphalt.clone(); roadTex.needsUpdate = true; roadTex.repeat.set(16, 1);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(120, 7), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 }));
+  road.rotation.x = -Math.PI / 2; road.position.y = 0.03; road.receiveShadow = true;
+  sceneRoot.add(road);
+
+  const car = createCar3D(0xC84B31, 0x5E1E11);
+  sceneRoot.add(car);
+  const vArrow = createArrow3D(0xD93829, 0x63160F);
+  const aArrow = createArrow3D(0x7B3F8E, 0x391942);
+  sceneRoot.add(vArrow, aArrow);
+
+  const ghostsGroup = new THREE.Group();
+  sceneRoot.add(ghostsGroup);
+
+  let lastStrobe = -10, prevT = -1, lastHistT = -1, lastParamSig = '';
+  const history = [];
+  const scale = 0.45;
+
+  function resetCycle() {
+    while (ghostsGroup.children.length) ghostsGroup.remove(ghostsGroup.children[0]);
+    lastStrobe = -10;
+    history.length = 0;
+    lastHistT = -1;
+  }
+
+  return {
+    defaultCam: { pos: [0, 15, 34], target: [0, 1, 0] },
+    update(dt) {
+      const v0 = AppState.params.v0 ?? 10;
+      const ax = modeId === 'konstan' ? 0 : (AppState.params.ax ?? 3.5);
+      const dtStrobe = AppState.params.dtStrobe ?? 0.7;
+      const pSig = `${v0}_${ax}_${dtStrobe}`;
+      if (pSig !== lastParamSig) {
+        lastParamSig = pSig;
+        AppState.simTime = 0;
+        prevT = -1;
+        resetCycle();
+      }
+
+      const maxT = 6.0;
+      const t = AppState.simTime % maxT;
+      if (t < prevT) resetCycle();
+      prevT = t;
+
+      const x0 = modeId === 'dipercepat_kiri' ? 45 : -45;
+      const x = x0 + v0 * t + 0.5 * ax * t * t;
+      const v = v0 + ax * t;
+
+      car.position.set(Math.max(-55, Math.min(55, x)) * scale, 0.05, 0);
+      car.userData.wheels.forEach(w => w.rotation.z -= v * dt * 0.4);
+
+      setArrow3D(vArrow, new THREE.Vector3(car.position.x, 2.2, 0), new THREE.Vector3(Math.sign(v) || 1, 0, 0), Math.abs(v) * 0.25);
+      setArrow3D(aArrow, new THREE.Vector3(car.position.x, 3.0, 0), new THREE.Vector3(Math.sign(ax) || 1, 0, 0), Math.abs(ax) * 0.65);
+
+      // Bayangan stroboskopik
+      ghostsGroup.visible = AppState.options.trail;
+      if (t - lastStrobe >= dtStrobe && Math.abs(x) < 52) {
+        lastStrobe = t;
+        const gCar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.85, 1.5), new THREE.MeshStandardMaterial({ color: 0x176B87, transparent: true, opacity: 0.28 }));
+        gCar.position.set(x * scale, 0.65, 0);
+        ghostsGroup.add(gCar);
+      }
+
+      // Rekam grafik lengkap tanpa menghapus jejak sebelumnya
+      if (history.length === 0 || (t - lastHistT >= maxT / 300 && t > lastHistT)) {
+        history.push({ t, v, a: ax });
+        lastHistT = t;
+      }
+
+      const status = ax === 0 ? 'Kecepatan Konstan' : (v * ax > 0 ? 'Dipercepat (v & a searah)' : 'Diperlambat (v & a berlawanan)');
+
+      return {
+        telemetry: [
+          { label: 'Waktu t', val: t.toFixed(1), unit: 's', color: '#2C241B' },
+          { label: 'Kecepatan vₓ', val: v.toFixed(1), unit: 'm/s', color: '#C84B31' },
+          { label: 'Percepatan aₓ', val: ax.toFixed(1), unit: 'm/s²', color: '#7B3F8E' },
+          { label: 'Status', val: status, unit: '', color: '#1E7F5C' }
+        ],
+        labels3D: [
+          { id: 'v', text: `Vektor Kecepatan v = ${v.toFixed(1)} m/s`, pos: new THREE.Vector3(car.position.x, 2.4, 0), color: '#C84B31' },
+          { id: 'a', text: `Percepatan a = ${ax.toFixed(1)} m/s²`, pos: new THREE.Vector3(car.position.x, 3.3, 0), color: '#7B3F8E' }
+        ],
+        graph: {
+          title: 'Grafik Kecepatan vₓ(t) & Percepatan aₓ(t)',
+          type: 'vt_at',
+          history,
+          maxT,
+          minY: -45,
+          maxY: 45,
+          legend: [
+            { label: 'vₓ(t)', color: '#C84B31' },
+            { label: 'aₓ(t)', color: '#7B3F8E' }
+          ]
+        }
+      };
+    }
+  };
+}
+
+// ---------- MODUL 3: PERCEPATAN KONSTAN & APLIKASI ----------
+function buildMod3(modeId) {
+  const history = [];
+  let prevT = -1, lastHistT = -1, lastParamSig = '';
+
+  if (modeId === 'kapal_induk') {
+    const seaTex = Textures.water.clone(); seaTex.needsUpdate = true; seaTex.repeat.set(8, 8);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(160, 120), new THREE.MeshStandardMaterial({ map: seaTex, roughness: 0.3 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.y = -2.2;
+    sceneRoot.add(sea);
+
+    const deckTex = Textures.carrierDeck.clone(); deckTex.needsUpdate = true; deckTex.repeat.set(6, 1);
+    const deck = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(58, 2.4, 15), new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.7 })), 0x1E252B, 1.01);
+    deck.position.set(0, -1.1, 0); deck.receiveShadow = true;
+    sceneRoot.add(deck);
+
+    const tower = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(7, 8, 3.2), new THREE.MeshStandardMaterial({ color: 0x677582, roughness: 0.6 })), 0x2B343D, 1.03);
+    tower.position.set(8, 4, -7.8); tower.castShadow = true;
+    sceneRoot.add(tower);
+
+    const jet = createJet3D();
+    sceneRoot.add(jet);
+    const vArrow = createArrow3D(0xC84B31, 0x5E1E11);
+    const aArrow = createArrow3D(0x7B3F8E, 0x391942);
+    sceneRoot.add(vArrow, aArrow);
+
+    const cableGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-22, 0.25, -6.5), new THREE.Vector3(-22, 0.25, 0), new THREE.Vector3(-22, 0.25, 6.5)]);
+    const cable = new THREE.Line(cableGeo, new THREE.LineBasicMaterial({ color: 0xF59E0B, linewidth: 3 }));
+    sceneRoot.add(cable);
+
+    return {
+      defaultCam: { pos: [6, 16, 36], target: [0, 1.5, 0] },
+      update(dt) {
+        seaTex.offset.x += dt * 0.08;
+        const v0 = AppState.params.vJet ?? 63;
+        const tStop = AppState.params.tStop ?? 2.0;
+        const pSig = `${v0}_${tStop}`;
+        if (pSig !== lastParamSig) {
+          lastParamSig = pSig;
+          AppState.simTime = 0; prevT = -1; history.length = 0; lastHistT = -1;
+        }
+
+        const ax = -v0 / tStop;
+        const cycle = tStop + 1.8;
+        const t = AppState.simTime % cycle;
+        if (t < prevT) { history.length = 0; lastHistT = -1; }
+        prevT = t;
+
+        const tt = Math.min(t, tStop);
+        const x = v0 * tt + 0.5 * ax * tt * tt;
+        const v = Math.max(0, v0 + ax * tt);
+        const xStop = 0.5 * v0 * tStop;
+        const scale = 38 / Math.max(40, xStop);
+
+        const jx = -22 + x * scale;
+        jet.position.set(jx, 0.15, 0);
+
+        cableGeo.setFromPoints([
+          new THREE.Vector3(-22, 0.25, -6.5),
+          new THREE.Vector3(Math.max(-22, jx - 1.8), 0.5, 0),
+          new THREE.Vector3(-22, 0.25, 6.5)
+        ]);
+
+        setArrow3D(vArrow, new THREE.Vector3(jx, 2.5, 0), new THREE.Vector3(1, 0, 0), v * 0.12);
+        setArrow3D(aArrow, new THREE.Vector3(jx, 3.2, 0), new THREE.Vector3(-1, 0, 0), t < tStop ? Math.abs(ax) * 0.12 : 0);
+
+        if (history.length === 0 || (tt - lastHistT >= tStop / 240 && tt > lastHistT)) {
+          history.push({ t: tt, v, a: ax });
+          lastHistT = tt;
+        }
+
+        return {
+          telemetry: [
+            { label: 'Waktu t', val: tt.toFixed(2), unit: 's', color: '#2C241B' },
+            { label: 'Jarak Henti x', val: x.toFixed(1), unit: 'm', color: '#176B87' },
+            { label: 'Kecepatan v', val: v.toFixed(1), unit: 'm/s', color: '#C84B31' },
+            { label: 'Percepatan aₓ', val: ax.toFixed(1), unit: 'm/s²', color: '#7B3F8E' }
+          ],
+          labels3D: [
+            { id: 'jet', text: `Jet Tempur (v = ${v.toFixed(1)} m/s)`, pos: new THREE.Vector3(jx, 2.2, 0), color: '#176B87' },
+            { id: 'cable', text: `Kabel Penahan (a = ${ax.toFixed(1)} m/s²)`, pos: new THREE.Vector3(-22, 0.8, 5.5), color: '#C87D12' }
+          ],
+          graph: {
+            title: 'Grafik Kecepatan Pengereman vₓ(t)',
+            type: 'vt_at',
+            history,
+            maxT: tStop,
+            minY: Math.min(-45, Math.floor(ax - 5)),
+            maxY: Math.max(85, v0 + 10),
+            legend: [
+              { label: 'vₓ(t)', color: '#C84B31' },
+              { label: 'aₓ(t)', color: '#7B3F8E' }
+            ]
+          }
+        };
+      }
+    };
+  } else {
+    // Skenario Pengejaran Motor Patroli
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(150, 50), new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+    sceneRoot.add(ground);
+
+    const roadTex = Textures.asphalt.clone(); roadTex.needsUpdate = true; roadTex.repeat.set(18, 1);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(130, 8), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 }));
+    road.rotation.x = -Math.PI / 2; road.position.y = 0.03; road.receiveShadow = true;
+    sceneRoot.add(road);
+
+    const board = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 4.5), new THREE.MeshStandardMaterial({ color: 0xC87D12 })), 0x5C3705, 1.04);
+    board.position.set(-28, 2.5, -5.5); sceneRoot.add(board);
+
+    const car = createCar3D(0xC84B31, 0x5E1E11);
+    const moto = createMotorcycle3D();
+    sceneRoot.add(car, moto);
+
+    return {
+      defaultCam: { pos: [0, 18, 40], target: [0, 1, 0] },
+      update(dt) {
+        const vCar = AppState.params.vCar ?? 45;
+        const tDelay = AppState.params.tDelay ?? 1.0;
+        const aPol = AppState.params.aPol ?? 3.0;
+        const pSig = `${vCar}_${tDelay}_${aPol}`;
+        if (pSig !== lastParamSig) {
+          lastParamSig = pSig;
+          AppState.simTime = 0; prevT = -1; history.length = 0; lastHistT = -1;
+        }
+
+        const x0 = vCar * tDelay;
+        const tMeet = (vCar + Math.sqrt(vCar * vCar + 2 * aPol * x0)) / aPol;
+        const xMeet = 0.5 * aPol * tMeet * tMeet;
+
+        const cycle = tMeet + 3.0;
+        const t = (AppState.simTime * 3.5) % cycle;
+        if (t < prevT) { history.length = 0; lastHistT = -1; }
+        prevT = t;
+
+        const tt = Math.min(t, tMeet);
+        const xCar = x0 + vCar * tt;
+        const xPol = 0.5 * aPol * tt * tt;
+        const vPol = aPol * tt;
+
+        const scale = 56 / Math.max(100, xMeet);
+        car.position.set(-28 + xCar * scale, 0.05, 1.6);
+        moto.position.set(-28 + xPol * scale, 0.05, -1.6);
+
+        const blink = Math.floor(AppState.simTime * 8) % 2 === 0;
+        moto.userData.strobes[0].visible = blink;
+        moto.userData.strobes[1].visible = !blink;
+
+        if (history.length === 0 || (tt - lastHistT >= tMeet / 260 && tt > lastHistT)) {
+          history.push({ t: tt, x1: xCar, x2: xPol });
+          lastHistT = tt;
+        }
+
+        return {
+          telemetry: [
+            { label: 'Waktu t', val: tt.toFixed(1), unit: 's', color: '#2C241B' },
+            { label: 'x Mobil', val: xCar.toFixed(0), unit: 'm', color: '#C84B31' },
+            { label: 'x Patroli', val: xPol.toFixed(0), unit: 'm', color: '#176B87' },
+            { label: 'v Patroli', val: vPol.toFixed(1), unit: 'm/s', color: '#1E7F5C' },
+            { label: 'Waktu Temu', val: tMeet.toFixed(1), unit: 's', color: '#7B3F8E' }
+          ],
+          labels3D: [
+            { id: 'bb', text: 'Papan Reklame (x = 0)', pos: new THREE.Vector3(-28, 4.2, -5.5), color: '#C87D12' },
+            { id: 'car', text: `Mobil (v = ${vCar} m/s)`, pos: new THREE.Vector3(car.position.x, 2.0, 1.6), color: '#C84B31' },
+            { id: 'moto', text: `Patroli (a = ${aPol} m/s²)`, pos: new THREE.Vector3(moto.position.x, 2.0, -1.6), color: '#176B87' }
+          ],
+          graph: {
+            title: 'Perpotongan Posisi x(t) Mobil vs Patroli',
+            type: 'chase',
+            history,
+            maxT: tMeet,
+            maxY: xMeet * 1.06,
+            legend: [
+              { label: 'Mobil (GLB)', color: '#C84B31' },
+              { label: 'Patroli (GLBB)', color: '#176B87' }
+            ]
+          }
+        };
+      }
+    };
+  }
+}
+
+// ---------- MODUL 4: BENDA JATUH BEBAS ----------
+function buildMod4(modeId) {
+  const history = [];
+  let prevT = -1, lastHistT = -1, lastParamSig = '';
+
+  if (modeId === 'gedung') {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+    sceneRoot.add(ground);
+
+    const bMat = new THREE.MeshStandardMaterial({ map: Textures.building, roughness: 0.8 });
+    const building = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(8, 1, 8), bMat), 0x544A3D, 1.015);
+    building.castShadow = true; building.receiveShadow = true;
+    sceneRoot.add(building);
+
+    const stone = addBorderline(new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 20), new THREE.MeshStandardMaterial({ color: 0xC84B31, roughness: 0.35 })), 0x5E1E11, 1.06);
+    stone.castShadow = true;
+    sceneRoot.add(stone);
+
+    const vArrow = createArrow3D(0x1E7F5C, 0x0D402D);
+    const gArrow = createArrow3D(0x7B3F8E, 0x391942);
+    sceneRoot.add(vArrow, gArrow);
+
+    const peakRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 10, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xC87D12 }));
+    sceneRoot.add(peakRing);
+
+    const scale = 0.28;
+    return {
+      defaultCam: { pos: [16, 16, 36], target: [2, 10, 0] },
+      update(dt) {
+        const vyi = AppState.params.vyi ?? 20;
+        const H = AppState.params.hBuild ?? 50;
+        const g = AppState.params.grav ?? 9.8;
+        const pSig = `${vyi}_${H}_${g}`;
+        if (pSig !== lastParamSig) {
+          lastParamSig = pSig;
+          AppState.simTime = 0; prevT = -1; history.length = 0; lastHistT = -1;
+        }
+
+        building.scale.y = H * scale;
+        building.position.set(-4.5, (H * scale) / 2, 0);
+
+        const tTotal = (vyi + Math.sqrt(vyi * vyi + 2 * g * H)) / g;
+        const yPeak = (vyi * vyi) / (2 * g);
+
+        const cycle = tTotal + 1.2;
+        const t = AppState.simTime % cycle;
+        if (t < prevT) { history.length = 0; lastHistT = -1; }
+        prevT = t;
+
+        const tt = Math.min(t, tTotal);
+        const yRel = vyi * tt - 0.5 * g * tt * tt;
+        const yAbs = Math.max(0, H + yRel);
+        const vy = vyi - g * tt;
+
+        stone.position.set(1.2, yAbs * scale + 0.65, 0);
+        peakRing.position.set(1.2, (H + yPeak) * scale + 0.65, 0);
+
+        setArrow3D(vArrow, stone.position.clone().add(new THREE.Vector3(1.2, 0, 0)), new THREE.Vector3(0, Math.sign(vy) || 1, 0), Math.abs(vy) * 0.16);
+        setArrow3D(gArrow, stone.position.clone().add(new THREE.Vector3(-1.2, 0, 0)), new THREE.Vector3(0, -1, 0), g * 0.28);
+
+        if (history.length === 0 || (tt - lastHistT >= tTotal / 260 && tt > lastHistT)) {
+          history.push({ t: tt, x: yAbs, v: vy });
+          lastHistT = tt;
+        }
+
+        return {
+          telemetry: [
+            { label: 'Waktu t', val: tt.toFixed(2), unit: 's', color: '#2C241B' },
+            { label: 'Tinggi y', val: yAbs.toFixed(1), unit: 'm', color: '#176B87' },
+            { label: 'Kecepatan vᵧ', val: vy.toFixed(1), unit: 'm/s', color: '#1E7F5C' },
+            { label: 'Percepatan aᵧ', val: (-g).toFixed(2), unit: 'm/s²', color: '#7B3F8E' },
+            { label: 'Puncak', val: (H + yPeak).toFixed(1), unit: 'm', color: '#C87D12' }
+          ],
+          labels3D: [
+            { id: 'peak', text: `Titik Puncak (vᵧ=0, aᵧ=−${g} m/s²)`, pos: peakRing.position.clone(), color: '#C87D12' },
+            { id: 'stone', text: `Batu (vᵧ = ${vy.toFixed(1)} m/s)`, pos: stone.position.clone(), color: '#C84B31' },
+            { id: 'bldg', text: `Atap Gedung (H = ${H} m)`, pos: new THREE.Vector3(-4.5, H * scale, 0), color: '#176B87' }
+          ],
+          graph: {
+            title: 'Grafik Ketinggian y(t) & vᵧ(t)',
+            type: 'yt',
+            history,
+            maxT: tTotal,
+            minY: 0,
+            maxY: (H + yPeak) * 1.1,
+            legend: [
+              { label: 'Tinggi y(t)', color: '#C84B31' }
+            ]
+          }
+        };
+      }
+    };
+  } else {
+    // Palu vs Bulu (Udara vs Vakum Bumi vs Bulan)
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ map: Textures.moon, roughness: 0.95 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+    sceneRoot.add(ground);
+
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 18, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xD4F0F7, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+    tube.position.y = 9;
+    sceneRoot.add(tube);
+
+    const hammer = new THREE.Group();
+    const hHead = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 0.85), new THREE.MeshStandardMaterial({ color: 0x4A5568, metalness: 0.7, roughness: 0.3 })), 0x1A202C, 1.06);
+    const hHandle = addBorderline(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0xA06B3B })), 0x4A2E14, 1.06);
+    hHandle.position.y = -1.2;
+    hammer.add(hHead, hHandle);
+    sceneRoot.add(hammer);
+
+    const feather = addBorderline(new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0xFAF3E0, roughness: 0.6 })), 0x8A7A62, 1.06);
+    feather.scale.set(1.0, 1.0, 0.22);
+    sceneRoot.add(feather);
+
+    const scale = 0.32;
+    return {
+      defaultCam: { pos: [0, 10, 28], target: [0, 7, 0] },
+      update(dt) {
+        const env = Math.round(AppState.params.env ?? 1);
+        const H = AppState.params.hDrop ?? 40;
+        const pSig = `${env}_${H}`;
+        if (pSig !== lastParamSig) {
+          lastParamSig = pSig;
+          AppState.simTime = 0; prevT = -1; history.length = 0; lastHistT = -1;
+        }
+
+        const g = env === 2 ? 1.62 : 9.8;
+        const envName = env === 0 ? 'Udara Bumi (Hambatan)' : (env === 1 ? 'Tabung Vakum Bumi' : 'Permukaan Bulan (Vakum)');
+        ground.material.map = env === 2 ? Textures.moon : Textures.grass;
+        ground.material.needsUpdate = true;
+        tube.visible = (env === 1);
+
+        const tHam = Math.sqrt(2 * H / g);
+        const tFea = env === 0 ? tHam * 2.4 : tHam;
+        const cycle = tFea + 1.5;
+        const t = AppState.simTime % cycle;
+        if (t < prevT) { history.length = 0; lastHistT = -1; }
+        prevT = t;
+
+        const tt = Math.min(t, tFea);
+        const yHam = Math.max(0, H - 0.5 * g * tt * tt);
+        const yFea = env === 0 ? Math.max(0, H - (H / tFea) * tt) : yHam;
+
+        hammer.position.set(-2.5, yHam * scale + 1.4, 0);
+        feather.position.set(2.5 + (env === 0 && yFea > 0 ? Math.sin(tt * 4) * 0.7 : 0), yFea * scale + 1.1, 0);
+        feather.rotation.z = env === 0 && yFea > 0 ? Math.cos(tt * 4) * 0.35 : 0;
+
+        if (history.length === 0 || (tt - lastHistT >= tFea / 240 && tt > lastHistT)) {
+          history.push({ t: tt, x1: yHam, x2: yFea });
+          lastHistT = tt;
+        }
+
+        return {
+          telemetry: [
+            { label: 'Lingkungan', val: envName, unit: '', color: '#176B87' },
+            { label: 'Gravitasi g', val: g.toFixed(2), unit: 'm/s²', color: '#7B3F8E' },
+            { label: 'y Palu', val: yHam.toFixed(1), unit: 'm', color: '#2C241B' },
+            { label: 'y Bulu', val: yFea.toFixed(1), unit: 'm', color: '#C87D12' }
+          ],
+          labels3D: [
+            { id: 'ham', text: `Palu Logam (y=${yHam.toFixed(1)} m)`, pos: hammer.position.clone().add(new THREE.Vector3(0, 1.0, 0)), color: '#2C241B' },
+            { id: 'fea', text: `Bulu Burung (y=${yFea.toFixed(1)} m)`, pos: feather.position.clone().add(new THREE.Vector3(0, 1.0, 0)), color: '#C87D12' }
+          ],
+          graph: {
+            title: 'Perbandingan Ketinggian y(t) Palu vs Bulu',
+            type: 'chase',
+            history,
+            maxT: tFea,
+            maxY: H * 1.06,
+            legend: [
+              { label: 'Palu', color: '#C84B31' },
+              { label: 'Bulu', color: '#176B87' }
+            ]
+          }
+        };
+      }
+    };
+  }
+}
+
+// ---------- MODUL 5: KALKULUS KINEMATIKA (2D FHD PRESISI) ----------
+function buildMod5(modeId) {
+  function evalV(t) {
+    if (modeId === 'konstan') return AppState.params.v0 ?? 12;
+    if (modeId === 'linier') return (AppState.params.v0 ?? 5) + (AppState.params.acc ?? 3) * t;
+    return 24 - 1.5 * t * t;
+  }
+
+  function evalExactDx(t) {
+    if (modeId === 'konstan') return (AppState.params.v0 ?? 12) * t;
+    if (modeId === 'linier') return (AppState.params.v0 ?? 5) * t + 0.5 * (AppState.params.acc ?? 3) * t * t;
+    return 24 * t - 0.5 * t * t * t;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  return {
+    is2D: true,
+    update(dt) {
+      const maxT = 5.0;
+      const tCur = AppState.simTime % maxT;
+      const N = Math.round(AppState.params.nRect ?? 12);
+      const dtBar = maxT / N;
+
+      let riemannSum = 0;
+      for (let i = 0; i < N; i++) {
+        const tStart = i * dtBar;
+        const tEnd = (i + 1) * dtBar;
+        const tMid = (tStart + tEnd) * 0.5;
+        if (tCur >= tEnd) {
+          riemannSum += evalV(tMid) * dtBar;
+        } else if (tCur > tStart) {
+          riemannSum += evalV(tMid) * (tCur - tStart);
+        }
+      }
+
+      const exactDx = evalExactDx(tCur);
+      const vCur = evalV(tCur);
+      const errAbs = Math.abs(riemannSum - exactDx);
+
+      // Gambar visualisasi 2D HiDPI FHD pada #canvas-2d
+      const c2d = document.getElementById('canvas-2d');
+      if (c2d) {
+        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+        const W = c2d.width / dpr;
+        const H = c2d.height / dpr;
+        const ctx = c2d.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Latar belakang krem hangat bersih
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#F5F1E4');
+        bgGrad.addColorStop(1, '#EBE4D1');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Area 1 (Atas): Kartu Grafik Integral v_x(t) vs t
+        const cardX = 24, cardY = 44;
+        const cardW = W - 48;
+        const cardH = Math.max(210, H * 0.60);
+
+        ctx.fillStyle = '#FFFDF7';
+        ctx.strokeStyle = '#D5C5A3';
+        ctx.lineWidth = 1.5;
+        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Header kartu grafik
+        ctx.fillStyle = '#2C241B';
+        ctx.font = '700 13.5px Inter, sans-serif';
+        const modeTitle = modeId === 'konstan'
+          ? 'Grafik Kecepatan vₓ(t) = v₀ (Integral Persegi Panjang)'
+          : (modeId === 'linier' ? 'Grafik Kecepatan vₓ(t) = v₀ + a·t (Integral Trapesium)' : 'Grafik Kecepatan vₓ(t) = 24 − 1,5t² (Percepatan Berubah)');
+        ctx.fillText(modeTitle, cardX + 16, cardY + 24);
+
+        // Rentang sumbu Y grafik
+        let minV = 0, maxV = 24;
+        if (modeId === 'konstan') { minV = 0; maxV = Math.max(22, (AppState.params.v0 ?? 12) + 4); }
+        else if (modeId === 'linier') { minV = 0; maxV = Math.ceil(((AppState.params.v0 ?? 5) + (AppState.params.acc ?? 3) * maxT) / 5) * 5 + 5; }
+        else { minV = -16; maxV = 28; }
+
+        const gL = cardX + 56, gR = cardX + cardW - 26;
+        const gT = cardY + 42, gB = cardY + cardH - 36;
+        const plotW = gR - gL, plotH = gB - gT;
+        const mapX = t => gL + (t / maxT) * plotW;
+        const mapY = v => gB - ((v - minV) / (maxV - minV)) * plotH;
+        const yZero = mapY(0);
+
+        // Grid horizontal & angka sumbu Y
+        const ySteps = 5;
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        for (let i = 0; i <= ySteps; i++) {
+          const val = minV + ((maxV - minV) * i) / ySteps;
+          const yy = mapY(val);
+          ctx.strokeStyle = Math.abs(val) < 0.01 ? '#8C7A60' : '#ECE3CD';
+          ctx.lineWidth = Math.abs(val) < 0.01 ? 1.5 : 1;
+          ctx.beginPath(); ctx.moveTo(gL, yy); ctx.lineTo(gR, yy); ctx.stroke();
+          ctx.fillStyle = '#5A4B3A';
+          ctx.fillText(val.toFixed(0), gL - 8, yy + 4);
+        }
+
+        // Grid vertikal & angka sumbu X (t = 0..5 s)
+        ctx.textAlign = 'center';
+        for (let s = 0; s <= 5; s++) {
+          const xx = mapX(s);
+          ctx.strokeStyle = '#ECE3CD';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(xx, gT); ctx.lineTo(xx, gB); ctx.stroke();
+          ctx.fillStyle = '#5A4B3A';
+          ctx.fillText(`${s} s`, xx, gB + 16);
+        }
+
+        // Persegi Panjang Partisi Riemann 2D
+        for (let i = 0; i < N; i++) {
+          const t0 = i * dtBar, t1 = (i + 1) * dtBar;
+          const tMid = (t0 + t1) * 0.5;
+          const vMid = evalV(tMid);
+          const x0 = mapX(t0), x1 = mapX(t1);
+          const yTop = mapY(vMid);
+          const rectTop = Math.min(yZero, yTop);
+          const rectH = Math.abs(yZero - yTop);
+          const isPositive = vMid >= 0;
+
+          if (tCur >= t1) {
+            ctx.fillStyle = isPositive ? 'rgba(30, 127, 92, 0.42)' : 'rgba(200, 75, 49, 0.42)';
+            ctx.strokeStyle = isPositive ? '#145C43' : '#9E341E';
+            ctx.lineWidth = 1.25;
+            ctx.fillRect(x0, rectTop, x1 - x0, rectH);
+            ctx.strokeRect(x0, rectTop, x1 - x0, rectH);
+          } else if (tCur > t0) {
+            const xCur = mapX(tCur);
+            ctx.fillStyle = isPositive ? 'rgba(30, 127, 92, 0.48)' : 'rgba(200, 75, 49, 0.48)';
+            ctx.fillRect(x0, rectTop, xCur - x0, rectH);
+            ctx.fillStyle = isPositive ? 'rgba(30, 127, 92, 0.12)' : 'rgba(200, 75, 49, 0.12)';
+            ctx.fillRect(xCur, rectTop, x1 - xCur, rectH);
+            ctx.strokeStyle = isPositive ? '#1E7F5C' : '#C84B31';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(x0, rectTop, x1 - x0, rectH);
+          } else {
+            ctx.fillStyle = isPositive ? 'rgba(30, 127, 92, 0.08)' : 'rgba(200, 75, 49, 0.08)';
+            ctx.strokeStyle = 'rgba(74, 62, 49, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.fillRect(x0, rectTop, x1 - x0, rectH);
+            ctx.strokeRect(x0, rectTop, x1 - x0, rectH);
+          }
+        }
+
+        // Sumbu utama Y dan nol
+        ctx.strokeStyle = '#3D3226';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(gL, gT - 4); ctx.lineTo(gL, gB);
+        ctx.moveTo(gL, yZero); ctx.lineTo(gR + 6, yZero);
+        ctx.stroke();
+
+        // Label Sumbu
+        ctx.save();
+        ctx.translate(cardX + 16, gT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#2C241B';
+        ctx.font = '700 11.5px Inter, sans-serif';
+        ctx.fillText('Kecepatan vₓ (m/s)', 0, 0);
+        ctx.restore();
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#2C241B';
+        ctx.font = '700 11.5px Inter, sans-serif';
+        ctx.fillText('Waktu t (detik)', gR, cardY + cardH - 8);
+
+        // Kurva Eksak vₓ(t) Halus & Tajam
+        ctx.strokeStyle = '#176B87';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const tt = (i / 140) * maxT;
+          const xx = mapX(tt), yy = mapY(evalV(tt));
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+
+        // Garis Vertikal Penanda Waktu Saat Ini
+        const xNow = mapX(tCur), yNow = mapY(vCur);
+        ctx.strokeStyle = '#C84B31';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(xNow, gT); ctx.lineTo(xNow, gB); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#C84B31';
+        ctx.beginPath(); ctx.arc(xNow, yNow, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFFDF7'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Kotak Info Ringkas Integral di pojok kanan atas grafik (tidak bertumpuk)
+        const infoW = 212, infoH = 56;
+        const infoX = gR - infoW - 6, infoY = gT + 6;
+        ctx.fillStyle = 'rgba(255, 253, 247, 0.94)';
+        ctx.strokeStyle = '#176B87';
+        ctx.lineWidth = 1.4;
+        drawRoundedRect(ctx, infoX, infoY, infoW, infoH, 8);
+        ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'left';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.fillStyle = '#1E7F5C';
+        ctx.fillText(`Luas Riemann (N=${N}): ${riemannSum.toFixed(2)} m`, infoX + 10, infoY + 18);
+        ctx.fillStyle = '#176B87';
+        ctx.fillText(`Integral Eksak ∫v dt: ${exactDx.toFixed(2)} m`, infoX + 10, infoY + 34);
+        ctx.fillStyle = '#6B5B47';
+        ctx.font = '600 10.5px Inter, sans-serif';
+        ctx.fillText(`Selisih (Galat): ${errAbs.toFixed(2)} m`, infoX + 10, infoY + 49);
+
+        // Area 2 (Bawah): Lintasan Gerak Partikel 1D (2D HD)
+        const trkX = 24, trkY = cardY + cardH + 16;
+        const trkW = W - 48;
+        const trkH = Math.max(105, H - trkY - 18);
+
+        ctx.fillStyle = '#FFFDF7';
+        ctx.strokeStyle = '#D5C5A3';
+        ctx.lineWidth = 1.5;
+        drawRoundedRect(ctx, trkX, trkY, trkW, trkH, 14);
+        ctx.fill(); ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#2C241B';
+        ctx.font = '700 12.5px Inter, sans-serif';
+        ctx.fillText('Gerak Partikel 1D Sinkron (Perpindahan Δx = Luas di Bawah Kurva v-t)', trkX + 16, trkY + 23);
+
+        const railL = trkX + 42, railR = trkX + trkW - 42;
+        const railY = trkY + trkH * 0.62;
+        const maxPos = modeId === 'kuadratik' ? 70 : Math.max(20, Math.ceil(evalExactDx(maxT) / 10) * 10);
+
+        // Rel jalan 2D
+        ctx.fillStyle = '#535A62';
+        drawRoundedRect(ctx, railL - 8, railY - 7, (railR - railL) + 16, 14, 6);
+        ctx.fill();
+
+        // Pita perpindahan Δx
+        const xStartPx = railL;
+        const xPartPx = railL + Math.max(0, Math.min(1, exactDx / maxPos)) * (railR - railL);
+        ctx.fillStyle = 'rgba(30, 127, 92, 0.75)';
+        ctx.fillRect(xStartPx, railY - 4, Math.max(0, xPartPx - xStartPx), 8);
+
+        // Skala meter pada rel
+        ctx.textAlign = 'center';
+        ctx.font = '600 10.5px Inter, sans-serif';
+        ctx.fillStyle = '#5A4B3A';
+        for (let i = 0; i <= 5; i++) {
+          const mx = (maxPos * i) / 5;
+          const px = railL + (i / 5) * (railR - railL);
+          ctx.strokeStyle = '#8A7A62'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(px, railY + 7); ctx.lineTo(px, railY + 14); ctx.stroke();
+          ctx.fillText(`${mx.toFixed(0)} m`, px, railY + 27);
+        }
+
+        // Partikel / kapsul gerak 2D tajam
+        ctx.fillStyle = '#C84B31';
+        ctx.strokeStyle = '#5E1E11';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(xPartPx, railY, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.arc(xPartPx - 3.5, railY - 3.5, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        // Panah vektor kecepatan v pada partikel
+        if (AppState.options.vectors && Math.abs(vCur) > 0.3) {
+          const arrowLen = Math.max(-70, Math.min(70, vCur * 2.4));
+          const ax1 = xPartPx, ax2 = xPartPx + arrowLen, ay = railY - 22;
+          ctx.strokeStyle = '#176B87'; ctx.fillStyle = '#176B87'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(ax1, ay); ctx.lineTo(ax2, ay); ctx.stroke();
+          const sgn = Math.sign(arrowLen);
+          ctx.beginPath();
+          ctx.moveTo(ax2, ay);
+          ctx.lineTo(ax2 - sgn * 8, ay - 4.5);
+          ctx.lineTo(ax2 - sgn * 8, ay + 4.5);
+          ctx.closePath(); ctx.fill();
+
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`v = ${vCur.toFixed(1)} m/s  |  Δx = ${exactDx.toFixed(1)} m`, Math.max(railL + 85, Math.min(railR - 85, xPartPx)), ay - 8);
+        }
+      }
+
+      return {
+        telemetry: [
+          { label: 'Waktu t', val: tCur.toFixed(2), unit: 's', color: '#2C241B' },
+          { label: 'Partisi N', val: N, unit: 'balok', color: '#176B87' },
+          { label: 'Luas Riemann', val: riemannSum.toFixed(2), unit: 'm', color: '#1E7F5C' },
+          { label: 'Integral Eksak Δx', val: exactDx.toFixed(2), unit: 'm', color: '#C84B31' },
+          { label: 'Galat', val: errAbs.toFixed(2), unit: 'm', color: '#7B3F8E' }
+        ],
+        labels3D: [],
+        graph: null
+      };
+    }
+  };
+}
+
+// ---------- MODUL 6: VEKTOR 2D & INDEPENDENSI GERAK ----------
+function buildMod6(modeId) {
+  // Meja Air Hockey 3D
+  const table = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(34, 1.2, 24), new THREE.MeshStandardMaterial({ map: Textures.airHockey, roughness: 0.25 })), 0x8A7A62, 1.01);
+  table.position.y = -0.6; table.receiveShadow = true;
+  sceneRoot.add(table);
+
+  // Bingkai kayu meja
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x8B5A2B, roughness: 0.6 });
+  [[0, -12.3, 35, 0.8], [0, 12.3, 35, 0.8], [-17.3, 0, 0.8, 25.4], [17.3, 0, 0.8, 25.4]].forEach(([x, z, w, d]) => {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(w, 1.6, d), frameMat);
+    f.position.set(x, -0.2, z); sceneRoot.add(f);
+  });
+
+  // Keping Air Hockey (Puck)
+  const puck = addBorderline(new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0xC84B31, roughness: 0.2, metalness: 0.2 })), 0x5E1E11, 1.06);
+  puck.position.y = 0.25; puck.castShadow = true;
+  sceneRoot.add(puck);
+
+  const vArrow = createArrow3D(0x1E7F5C, 0x0E422F);
+  const vxArrow = createArrow3D(0xC84B31, 0x5E1E11);
+  const vyArrow = createArrow3D(0x176B87, 0x0A3240);
+  const aArrow = createArrow3D(0x7B3F8E, 0x391942);
+  sceneRoot.add(vArrow, vxArrow, vyArrow, aArrow);
+
+  // Nosel udara (untuk mode air_hockey)
+  const nozzle = addBorderline(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 2.2, 12).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x176B87 })), 0x0A3240, 1.06);
+  nozzle.position.set(0, 0.6, 11.2);
+  nozzle.visible = (modeId === 'air_hockey');
+  sceneRoot.add(nozzle);
+
+  const trailPts = [];
+  const trailLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xC87D12 }));
+  sceneRoot.add(trailLine);
+
+  return {
+    defaultCam: { pos: [0, 26, 22], target: [0, 0, 0] },
+    update(dt) {
+      const maxT = 4.5;
+      const t = AppState.simTime % maxT;
+      if (t < 0.05 && trailPts.length > 5) { trailPts.length = 0; AppState.extraFlags.puffTriggered = false; }
+
+      let px = 0, pz = 0, vx = 0, vy = 0, ax = 0, ay = 0;
+      if (modeId === 'air_hockey') {
+        vx = AppState.params.vx ?? 10;
+        const puff = AppState.params.puffVy ?? 8;
+        const tMid = 1.6;
+        const puffed = t >= tMid || AppState.extraFlags.puffTriggered;
+        vy = puffed ? puff : 0;
+        px = -14 + vx * t * 0.75;
+        pz = puffed ? 4 - vy * Math.max(0, t - tMid) * 0.75 : 4;
+      } else if (modeId === 'konstan2d') {
+        const vxi = AppState.params.vxi ?? 12;
+        const vyi = AppState.params.vyi ?? -10;
+        ax = AppState.params.ax ?? 3.5;
+        ay = AppState.params.ay ?? 0;
+        vx = vxi + ax * t;
+        vy = vyi + ay * t;
+        px = -12 + (vxi * t + 0.5 * ax * t * t) * 0.35;
+        pz = -(vyi * t + 0.5 * ay * t * t) * 0.35;
+      } else {
+        // Limit vektor Δr -> garis singgung
+        const ang = 0.5 + t * 0.45;
+        px = -6 + Math.cos(ang) * 10;
+        pz = -Math.sin(ang) * 8;
+        vx = -Math.sin(ang) * 8;
+        vy = Math.cos(ang) * 8;
+      }
+
+      puck.position.set(Math.max(-15.5, Math.min(15.5, px)), 0.25, Math.max(-10.5, Math.min(10.5, pz)));
+
+      const pOrigin = puck.position.clone().add(new THREE.Vector3(0, 0.5, 0));
+      setArrow3D(vxArrow, pOrigin, new THREE.Vector3(Math.sign(vx) || 1, 0, 0), Math.abs(vx) * 0.32);
+      setArrow3D(vyArrow, pOrigin, new THREE.Vector3(0, 0, -(Math.sign(vy) || 1)), Math.abs(vy) * 0.32);
+      setArrow3D(vArrow, pOrigin, new THREE.Vector3(vx, 0, -vy), Math.hypot(vx, vy) * 0.32);
+      setArrow3D(aArrow, pOrigin.clone().add(new THREE.Vector3(0, 0.5, 0)), new THREE.Vector3(ax, 0, -ay), Math.hypot(ax, ay) * 0.6);
+
+      if (AppState.options.trail) {
+        trailPts.push(puck.position.clone().setY(0.12));
+        if (trailPts.length > 200) trailPts.shift();
+        trailLine.geometry.setFromPoints(trailPts);
+        trailLine.visible = true;
+      } else trailLine.visible = false;
+
+      const vTot = Math.hypot(vx, vy);
+      return {
+        telemetry: [
+          { label: 'Waktu t', val: t.toFixed(2), unit: 's', color: '#2C241B' },
+          { label: 'vₓ (Independen)', val: vx.toFixed(1), unit: 'm/s', color: '#C84B31' },
+          { label: 'vᵧ', val: vy.toFixed(1), unit: 'm/s', color: '#176B87' },
+          { label: 'Kelajuan |v|', val: vTot.toFixed(1), unit: 'm/s', color: '#1E7F5C' }
+        ],
+        labels3D: [
+          { id: 'puck', text: `Keping (|v|=${vTot.toFixed(1)} m/s)`, pos: puck.position.clone().add(new THREE.Vector3(0, 1.2, 0)), color: '#C84B31' },
+          ...(modeId === 'air_hockey' ? [{ id: 'noz', text: 'Nosel Tiupan (+Y)', pos: nozzle.position.clone().add(new THREE.Vector3(0, 1, 0)), color: '#176B87' }] : [])
+        ],
+        graph: null
+      };
+    }
+  };
+}
+
+// ---------- MODUL 7: GERAK PROYEKTIL (PARABOLA) ----------
+function buildMod7(modeId) {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 80), new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  sceneRoot.add(ground);
+
+  // Meriam 3D
+  const cannonGroup = new THREE.Group();
+  const base = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 1.8), new THREE.MeshStandardMaterial({ color: 0x7A5536 })), 0x3D2918, 1.04);
+  base.position.y = 0.55; cannonGroup.add(base);
+  const barrel = addBorderline(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 3.2, 14).rotateZ(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3E4C59, metalness: 0.6, roughness: 0.3 })), 0x161E26, 1.05);
+  barrel.position.set(1.2, 1.1, 0);
+  const pivot = new THREE.Group(); pivot.position.set(0, 1.1, 0); barrel.position.set(1.2, 0, 0); pivot.add(barrel);
+  cannonGroup.add(pivot);
+  cannonGroup.position.set(-24, 0, 0);
+  sceneRoot.add(cannonGroup);
+
+  const ball = addBorderline(new THREE.Mesh(new THREE.SphereGeometry(0.6, 18, 18), new THREE.MeshStandardMaterial({ color: 0xC84B31, roughness: 0.3 })), 0x5E1E11, 1.07);
+  ball.castShadow = true;
+  sceneRoot.add(ball);
+
+  // Proyeksi X dan Y (untuk menunjukkan independensi)
+  const projX = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), new THREE.MeshBasicMaterial({ color: 0x176B87 }));
+  const projY = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), new THREE.MeshBasicMaterial({ color: 0xC87D12 }));
+  sceneRoot.add(projX, projY);
+
+  const vxArrow = createArrow3D(0x176B87, 0x0A3240);
+  const vyArrow = createArrow3D(0x1E7F5C, 0x0D402D);
+  sceneRoot.add(vxArrow, vyArrow);
+
+  const trailPts = [];
+  const trailLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xC84B31 }));
+  sceneRoot.add(trailLine);
+
+  // Grup perbandingan 5 sudut komplementer
+  const compGroup = new THREE.Group();
+  sceneRoot.add(compGroup);
+
+  // Target jatuh bebas (mode target_jatuh)
+  const target = addBorderline(new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshStandardMaterial({ color: 0xC87D12 })), 0x5C3705, 1.06);
+  target.visible = (modeId === 'target_jatuh');
+  sceneRoot.add(target);
+  const laserLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1E7F5C }));
+  laserLine.visible = (modeId === 'target_jatuh');
+  sceneRoot.add(laserLine);
+
+  // Lereng miring (mode tebing_ski)
+  const slopeMesh = new THREE.Mesh(new THREE.BoxGeometry(40, 0.8, 10), new THREE.MeshStandardMaterial({ color: 0xEAF3F7, roughness: 0.6 }));
+  slopeMesh.visible = (modeId === 'tebing_ski');
+  sceneRoot.add(slopeMesh);
+
+  const scale = 0.35;
+  let lastCompKey = '';
+
+  return {
+    defaultCam: { pos: [0, 18, 44], target: [0, 6, 0] },
+    update(dt) {
+      const vi = AppState.params.vi ?? 35;
+      const g = AppState.params.grav ?? 9.8;
+
+      if (modeId === 'datar') {
+        const thetaDeg = AppState.params.theta ?? 45;
+        const rad = thetaDeg * Math.PI / 180;
+        pivot.rotation.z = rad;
+
+        const vxi = vi * Math.cos(rad);
+        const vyi = vi * Math.sin(rad);
+        const tFlight = (2 * vyi) / g;
+        const hMax = (vyi * vyi) / (2 * g);
+        const R = (vi * vi * Math.sin(2 * rad)) / g;
+
+        const cycle = tFlight + 1.0;
+        const t = AppState.simTime % cycle;
+        if (t < 0.05 && trailPts.length > 5) trailPts.length = 0;
+
+        const tt = Math.min(t, tFlight);
+        const x = vxi * tt;
+        const y = Math.max(0, vyi * tt - 0.5 * g * tt * tt);
+        const vy = vyi - g * tt;
+
+        ball.position.set(-24 + x * scale, y * scale + 0.6, 0);
+        projX.position.set(-24 + x * scale, 0.25, 0);
+        projY.position.set(-24, y * scale + 0.6, 0);
+
+        setArrow3D(vxArrow, ball.position, new THREE.Vector3(1, 0, 0), vxi * 0.14);
+        setArrow3D(vyArrow, ball.position, new THREE.Vector3(0, Math.sign(vy) || 1, 0), Math.abs(vy) * 0.14);
+
+        if (AppState.options.trail) {
+          trailPts.push(ball.position.clone());
+          if (trailPts.length > 180) trailPts.shift();
+          trailLine.geometry.setFromPoints(trailPts);
+          trailLine.visible = true;
+        } else trailLine.visible = false;
+
+        // Perbandingan 5 sudut komplementer
+        compGroup.visible = AppState.extraFlags.showCompAngles;
+        const cKey = `${vi}_${g}`;
+        if (AppState.extraFlags.showCompAngles && cKey !== lastCompKey) {
+          lastCompKey = cKey;
+          while (compGroup.children.length) compGroup.remove(compGroup.children[0]);
+          const angles = [15, 30, 45, 60, 75];
+          const cols = [0x7B3F8E, 0x176B87, 0xC84B31, 0x1E7F5C, 0xC87D12];
+          angles.forEach((deg, idx) => {
+            const r = deg * Math.PI / 180;
+            const tf = (2 * vi * Math.sin(r)) / g;
+            const pts = [];
+            for (let i = 0; i <= 40; i++) {
+              const ti = (i / 40) * tf;
+              pts.push(new THREE.Vector3(-24 + vi * Math.cos(r) * ti * scale, (vi * Math.sin(r) * ti - 0.5 * g * ti * ti) * scale + 0.6, 0));
+            }
+            compGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: cols[idx] })));
+          });
+        }
+
+        return {
+          telemetry: [
+            { label: 'Waktu t', val: tt.toFixed(2), unit: 's', color: '#2C241B' },
+            { label: 'Jangkauan R', val: R.toFixed(1), unit: 'm', color: '#176B87' },
+            { label: 'Tinggi Max h', val: hMax.toFixed(1), unit: 'm', color: '#C87D12' },
+            { label: 'vₓ (Konstan)', val: vxi.toFixed(1), unit: 'm/s', color: '#176B87' },
+            { label: 'vᵧ', val: vy.toFixed(1), unit: 'm/s', color: '#1E7F5C' }
+          ],
+          labels3D: [
+            { id: 'ball', text: `Proyektil (vᵧ=${vy.toFixed(1)} m/s)`, pos: ball.position.clone().add(new THREE.Vector3(0, 1.0, 0)), color: '#C84B31' },
+            { id: 'peak', text: `Puncak h=${hMax.toFixed(1)} m`, pos: new THREE.Vector3(-24 + (R / 2) * scale, hMax * scale + 1.2, 0), color: '#C87D12' },
+            { id: 'range', text: `Jangkauan R=${R.toFixed(1)} m`, pos: new THREE.Vector3(-24 + R * scale, 0.8, 0), color: '#176B87' }
+          ],
+          graph: null
+        };
+      } else if (modeId === 'target_jatuh') {
+        const xT = 40; // meter
+        const yT0 = AppState.params.targetH ?? 24;
+        const rad = Math.atan2(yT0, xT);
+        pivot.rotation.z = rad;
+
+        const vxi = vi * Math.cos(rad);
+        const vyi = vi * Math.sin(rad);
+        const tHit = xT / vxi;
+        const cycle = tHit + 1.2;
+        const t = AppState.simTime % cycle;
+        if (t < 0.05 && trailPts.length > 5) trailPts.length = 0;
+
+        const tt = Math.min(t, tHit);
+        const xP = vxi * tt;
+        const yP = Math.max(0, vyi * tt - 0.5 * g * tt * tt);
+        const yT = Math.max(0, yT0 - 0.5 * g * tt * tt);
+
+        ball.position.set(-24 + xP * scale, yP * scale + 0.6, 0);
+        target.position.set(-24 + xT * scale, yT * scale + 0.6, 0);
+        projX.visible = projY.visible = false;
+        vxArrow.visible = vyArrow.visible = false;
+
+        laserLine.geometry.setFromPoints([new THREE.Vector3(-24, 1.1, 0), new THREE.Vector3(-24 + xT * scale, yT0 * scale + 0.6, 0)]);
+
+        return {
+          telemetry: [
+            { label: 'Waktu t', val: tt.toFixed(2), unit: 's', color: '#2C241B' },
+            { label: 'y Peluru', val: yP.toFixed(1), unit: 'm', color: '#C84B31' },
+            { label: 'y Target', val: yT.toFixed(1), unit: 'm', color: '#C87D12' },
+            { label: 'Status', val: t >= tHit ? 'TEPAT KENA!' : 'Menuju Target', unit: '', color: '#1E7F5C' }
+          ],
+          labels3D: [
+            { id: 'ball', text: 'Peluru', pos: ball.position.clone().add(new THREE.Vector3(0, 1, 0)), color: '#C84B31' },
+            { id: 'tgt', text: 'Target Jatuh Bebas', pos: target.position.clone().add(new THREE.Vector3(0, 1.2, 0)), color: '#C87D12' }
+          ],
+          graph: null
+        };
+      } else {
+        // Tebing / Lereng Ski
+        const H = 32;
+        const thetaDeg = AppState.params.theta ?? 15;
+        const slopeDeg = AppState.params.slope ?? 30;
+        const rad = thetaDeg * Math.PI / 180;
+        const phi = slopeDeg * Math.PI / 180;
+
+        const launchX = -20;
+        const launchY = H * scale;
+        cannonGroup.position.set(launchX, launchY, 0);
+        pivot.rotation.z = rad;
+
+        // Posisikan pangkal lereng menyambung tepat di bawah titik luncur
+        const slopeLen = 40;
+        const slopeCx = launchX + (slopeLen / 2) * Math.cos(phi);
+        const slopeCy = (launchY - 0.4) - (slopeLen / 2) * Math.sin(phi);
+        slopeMesh.position.set(slopeCx, slopeCy, 0);
+        slopeMesh.rotation.z = -phi;
+
+        // Titik jangkar label tepat di permukaan atas lereng (dilihat dari samping)
+        const distOnSlope = 22;
+        const slopeLabelPos = new THREE.Vector3(
+          launchX + distOnSlope * Math.cos(phi) + 0.4 * Math.sin(phi),
+          (launchY - 0.4) - distOnSlope * Math.sin(phi) + 0.4 * Math.cos(phi),
+          0
+        );
+
+        const vxi = vi * Math.cos(rad);
+        const vyi = vi * Math.sin(rad);
+        // Hitung waktu tabrak lereng: y_rel = -x tan(phi) => vyi t - 0.5 g t^2 = -vxi t tan(phi)
+        const tLand = Math.max(0.5, (2 * (vyi + vxi * Math.tan(phi))) / g);
+        const cycle = tLand + 1.0;
+        const t = AppState.simTime % cycle;
+        const tt = Math.min(t, tLand);
+
+        const x = vxi * tt;
+        const y = H + vyi * tt - 0.5 * g * tt * tt;
+        ball.position.set(launchX + x * scale, y * scale + 0.6, 0);
+        projX.visible = projY.visible = false;
+        setArrow3D(vxArrow, ball.position, new THREE.Vector3(1, 0, 0), vxi * 0.14);
+        setArrow3D(vyArrow, ball.position, new THREE.Vector3(0, Math.sign(vyi - g * tt) || 1, 0), Math.abs(vyi - g * tt) * 0.14);
+
+        const thetaOpt = 45 - slopeDeg / 2;
+        return {
+          telemetry: [
+            { label: 'Waktu t', val: tt.toFixed(2), unit: 's', color: '#2C241B' },
+            { label: 'Jarak x', val: x.toFixed(1), unit: 'm', color: '#176B87' },
+            { label: 'Sudut Lereng φ', val: slopeDeg, unit: '°', color: '#7B3F8E' },
+            { label: 'θ Optimal', val: thetaOpt.toFixed(1), unit: '°', color: '#1E7F5C' }
+          ],
+          labels3D: [
+            { id: 'ball', text: 'Proyektil / Pelompat', pos: ball.position.clone().add(new THREE.Vector3(0, 1.2, 0)), color: '#C84B31' },
+            { id: 'slope', text: `Lereng (φ = ${slopeDeg}°)`, pos: slopeLabelPos, color: '#176B87' }
+          ],
+          graph: null
+        };
+      }
+    }
+  };
+}
+
+// ---------- MODUL 8: GERAK MELINGKAR BERATURAN ----------
+function buildMod8(modeId) {
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: modeId === 'orbit_satelit' ? 0xD7E3EA : 0xDCE6D5, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+  sceneRoot.add(floor);
+
+  // Pusat lingkaran (O)
+  const centerObj = addBorderline(new THREE.Mesh(
+    new THREE.SphereGeometry(modeId === 'orbit_satelit' ? 2.4 : 0.6, 24, 24),
+    new THREE.MeshStandardMaterial({ color: modeId === 'orbit_satelit' ? 0x176B87 : 0x2C241B, roughness: 0.4 })
+  ), 0x0B2E3B, 1.04);
+  centerObj.position.y = modeId === 'orbit_satelit' ? 2.6 : 0.6;
+  sceneRoot.add(centerObj);
+
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x8A7A62, side: THREE.DoubleSide });
+  const ring1 = new THREE.Mesh(new THREE.RingGeometry(11.8, 12.2, 64).rotateX(-Math.PI / 2), ringMat);
+  ring1.position.y = 0.05;
+  sceneRoot.add(ring1);
+
+  const obj1 = modeId === 'mobil_bundar'
+    ? createCar3D(0xC84B31, 0x5E1E11)
+    : addBorderline(new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 20), new THREE.MeshStandardMaterial({ color: 0xC84B31, roughness: 0.3 })), 0x5E1E11, 1.06);
+  sceneRoot.add(obj1);
+
+  const obj2 = addBorderline(new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 20), new THREE.MeshStandardMaterial({ color: 0x176B87, roughness: 0.3 })), 0x0A3240, 1.06);
+  obj2.visible = (modeId === 'komidi_putar');
+  sceneRoot.add(obj2);
+
+  const vArrow = createArrow3D(0xC84B31, 0x5E1E11);
+  const acArrow = createArrow3D(0x7B3F8E, 0x391942);
+  sceneRoot.add(vArrow, acArrow);
+
+  const radLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x2C241B }));
+  sceneRoot.add(radLine);
+
+  return {
+    defaultCam: { pos: [0, 26, 26], target: [0, 0, 0] },
+    update(dt) {
+      let r = AppState.params.r ?? 12;
+      let v = AppState.params.v ?? 12;
+      let omega = v / r;
+
+      if (modeId === 'orbit_satelit') {
+        omega = AppState.params.omega ?? 1.0;
+        r = AppState.params.r ?? 14;
+        v = r * omega;
+      } else if (modeId === 'komidi_putar') {
+        omega = AppState.params.omega ?? 1.1;
+        r = AppState.params.rOut ?? 15;
+        v = r * omega;
+      }
+
+      const ac = (v * v) / r;
+      const T = (2 * Math.PI) / omega;
+      const ang = AppState.simTime * omega;
+
+      ring1.scale.setScalar(r / 12);
+      const yObj = modeId === 'orbit_satelit' ? 2.6 : 0.9;
+      const px = r * Math.cos(ang), pz = -r * Math.sin(ang);
+      obj1.position.set(px, modeId === 'mobil_bundar' ? 0.05 : yObj, pz);
+      if (modeId === 'mobil_bundar') obj1.rotation.y = ang + Math.PI / 2;
+
+      if (modeId === 'komidi_putar') {
+        const rIn = AppState.params.rIn ?? 6;
+        obj2.position.set(rIn * Math.cos(ang), yObj, -rIn * Math.sin(ang));
+      }
+
+      // Vektor tangensial & sentripetal
+      const tanDir = new THREE.Vector3(-Math.sin(ang), 0, -Math.cos(ang));
+      const cenDir = new THREE.Vector3(-Math.cos(ang), 0, Math.sin(ang));
+      const oPos = new THREE.Vector3(px, yObj + 1.0, pz);
+      setArrow3D(vArrow, oPos, tanDir, Math.min(8, v * 0.35));
+      setArrow3D(acArrow, oPos, cenDir, Math.min(8, ac * 0.25));
+
+      radLine.geometry.setFromPoints([new THREE.Vector3(0, yObj, 0), new THREE.Vector3(px, yObj, pz)]);
+
+      return {
+        telemetry: [
+          { label: 'Radius r', val: r.toFixed(1), unit: 'm', color: '#2C241B' },
+          { label: 'Kelajuan v', val: v.toFixed(1), unit: 'm/s', color: '#C84B31' },
+          { label: 'Sentripetal a_c', val: ac.toFixed(2), unit: 'm/s²', color: '#7B3F8E' },
+          { label: 'Periode T', val: T.toFixed(2), unit: 's', color: '#176B87' },
+          { label: 'Sudut ω', val: omega.toFixed(2), unit: 'rad/s', color: '#1E7F5C' }
+        ],
+        labels3D: [
+          { id: 'ctr', text: modeId === 'orbit_satelit' ? 'Planet Pusat (O)' : 'Pusat Lingkaran (O)', pos: new THREE.Vector3(0, yObj + 1.2, 0), color: '#176B87' },
+          { id: 'v', text: `Kecepatan Tangensial v (${v.toFixed(1)} m/s)`, pos: oPos.clone().addScaledVector(tanDir, 2.5), color: '#C84B31' },
+          { id: 'ac', text: `Percepatan Sentripetal a_c (${ac.toFixed(1)} m/s²)`, pos: oPos.clone().addScaledVector(cenDir, 2.5), color: '#7B3F8E' }
+        ],
+        graph: null
+      };
+    }
+  };
+}
+
+// ---------- MODUL 9: PERCEPATAN TANGENSIAL & RADIAL ----------
+function buildMod9(modeId) {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(130, 100), new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  sceneRoot.add(ground);
+
+  const car = createCar3D(0xC84B31, 0x5E1E11);
+  sceneRoot.add(car);
+
+  const atArrow = createArrow3D(0xC87D12, 0x5C3705);
+  const arArrow = createArrow3D(0x7B3F8E, 0x391942);
+  const aTotArrow = createArrow3D(0x1E7F5C, 0x0D402D);
+  const vArrow = createArrow3D(0x176B87, 0x0A3240);
+  sceneRoot.add(atArrow, arArrow, aTotArrow, vArrow);
+
+  // ---------- SKENARIO 1: MOBIL DIPERCEPAT DI PUNCAK BUKIT (BUKIT 3D SOLID JELAS) ----------
+  if (modeId === 'dipercepat_bukit') {
+    const R_hill = 28;
+    const peakY = 10.5;
+    const halfAng = 0.72;
+
+    // 1. Badan bukit 3D padat dengan ExtrudeGeometry (terlihat jelas dari segala sudut)
+    const hillShape = new THREE.Shape();
+    const xLeft = -R_hill * Math.sin(halfAng) - 10;
+    const xRight = R_hill * Math.sin(halfAng) + 10;
+    hillShape.moveTo(xLeft, 0);
+    hillShape.lineTo(-R_hill * Math.sin(halfAng) - 4, 0.8);
+    for (let i = -36; i <= 36; i++) {
+      const a = (i / 36) * halfAng;
+      const hx = R_hill * Math.sin(a);
+      const hy = Math.max(0.2, peakY - R_hill + R_hill * Math.cos(a));
+      hillShape.lineTo(hx, hy);
+    }
+    hillShape.lineTo(R_hill * Math.sin(halfAng) + 4, 0.8);
+    hillShape.lineTo(xRight, 0);
+    hillShape.closePath();
+
+    const hillExtrude = new THREE.ExtrudeGeometry(hillShape, { depth: 24, bevelEnabled: false, curveSegments: 32 });
+    hillExtrude.translate(0, 0, -12);
+    const hillGrassMat = new THREE.MeshStandardMaterial({ color: 0x679A58, roughness: 0.9 });
+    const hillSideMat = new THREE.MeshStandardMaterial({ color: 0x7A6648, roughness: 0.95 });
+    const hillBody = new THREE.Mesh(hillExtrude, [hillSideMat, hillGrassMat]);
+    hillBody.receiveShadow = true;
+    hillBody.castShadow = true;
+    sceneRoot.add(hillBody);
+
+    // 2. Jalan Aspal 3D tebal di punggung bukit + marka kuning putus-putus
+    const roadShape = new THREE.Shape();
+    for (let i = -36; i <= 36; i++) {
+      const a = (i / 36) * halfAng;
+      const rx = (R_hill + 0.35) * Math.sin(a);
+      const ry = peakY - R_hill + (R_hill + 0.35) * Math.cos(a);
+      if (i === -36) roadShape.moveTo(rx, ry); else roadShape.lineTo(rx, ry);
+    }
+    for (let i = 36; i >= -36; i--) {
+      const a = (i / 36) * halfAng;
+      const rx = (R_hill - 0.15) * Math.sin(a);
+      const ry = peakY - R_hill + (R_hill - 0.15) * Math.cos(a);
+      roadShape.lineTo(rx, ry);
+    }
+    roadShape.closePath();
+
+    const roadExtrude = new THREE.ExtrudeGeometry(roadShape, { depth: 6.4, bevelEnabled: false });
+    roadExtrude.translate(0, 0, -3.2);
+    const roadMesh = addBorderline(new THREE.Mesh(roadExtrude, new THREE.MeshStandardMaterial({ color: 0x454A50, roughness: 0.82 })), 0x262A2E, 1.005);
+    roadMesh.receiveShadow = true;
+    sceneRoot.add(roadMesh);
+
+    // Marka kuning putus-putus & patok tepi sepanjang punggung bukit
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xF5C400 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xF4EBCE, roughness: 0.6 });
+    for (let i = -14; i <= 14; i++) {
+      const a = (i / 15) * (halfAng * 0.92);
+      const mx = (R_hill + 0.4) * Math.sin(a);
+      const my = peakY - R_hill + (R_hill + 0.4) * Math.cos(a);
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.25), dashMat);
+      dash.position.set(mx, my, 0);
+      dash.rotation.z = -a;
+      sceneRoot.add(dash);
+
+      if (i % 3 === 0) {
+        [-3.4, 3.4].forEach(z => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, 0.18), postMat);
+          post.position.set(mx, my + 0.35, z);
+          sceneRoot.add(post);
+        });
+      }
+    }
+
+    // Pohon-pohon 3D di lereng dan kaki bukit agar nuansa bukit sangat terasa
+    [[-24, -7], [-16, -9], [16, -9], [24, -7], [-25, 8], [23, 8], [-11, -10], [11, -10]].forEach(([tx, tz]) => {
+      const a = Math.max(-halfAng, Math.min(halfAng, Math.asin(Math.max(-0.99, Math.min(0.99, tx / R_hill)))));
+      const ty = Math.abs(tx) < R_hill * Math.sin(halfAng) ? Math.max(0, peakY - R_hill + R_hill * Math.cos(a)) : 0;
+      const tree = createTree3D(tx, tz, 1.05);
+      tree.position.y = ty;
+      sceneRoot.add(tree);
+    });
+
+    // Lingkaran kelengkungan sesaat (putus-putus biru di depan bukit) + garis jari-jari
+    const oscPts = [];
+    for (let i = -28; i <= 28; i++) {
+      const a = (i / 28) * 0.85;
+      oscPts.push(new THREE.Vector3(R_hill * Math.sin(a), peakY - R_hill + R_hill * Math.cos(a), 3.6));
+    }
+    const oscCurve = new THREE.Line(new THREE.BufferGeometry().setFromPoints(oscPts), new THREE.LineDashedMaterial({ color: 0x176B87, dashSize: 0.9, gapSize: 0.5 }));
+    oscCurve.computeLineDistances();
+    sceneRoot.add(oscCurve);
+
+    const radLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x7B3F8E, dashSize: 0.6, gapSize: 0.4 }));
+    sceneRoot.add(radLine);
+
+    return {
+      defaultCam: { pos: [0, 15, 42], target: [0, 5.5, 0] },
+      update(dt) {
+        const at = AppState.params.at ?? 2.5;
+        const v0 = AppState.params.v0 ?? 7;
+        const maxT = 3.6;
+        const t = AppState.simTime % maxT;
+
+        const v = Math.max(2.0, v0 + at * t);
+        const s = -16 + v0 * t + 0.5 * at * t * t;
+        const ang = Math.max(-0.62, Math.min(0.62, s / R_hill));
+
+        const px = (R_hill + 0.38) * Math.sin(ang);
+        const py = peakY - R_hill + (R_hill + 0.38) * Math.cos(ang);
+        car.position.set(px, py, 0);
+        car.rotation.set(0, 0, -ang);
+        car.userData.wheels.forEach(w => w.rotation.z -= v * dt * 0.45);
+
+        const ar = (v * v) / R_hill;
+        const aTot = Math.hypot(at, ar);
+
+        const tanDir = new THREE.Vector3(Math.cos(ang), -Math.sin(ang), 0);
+        const radDir = new THREE.Vector3(-Math.sin(ang), -Math.cos(ang), 0);
+        const totVec = tanDir.clone().multiplyScalar(at).addScaledVector(radDir, ar);
+
+        const oPos = car.position.clone().add(new THREE.Vector3(0, 2.2, 0));
+        setArrow3D(vArrow, oPos, tanDir, Math.min(6.5, v * 0.32));
+        setArrow3D(atArrow, oPos, tanDir, Math.abs(at) * 1.0);
+        setArrow3D(arArrow, oPos, radDir, ar * 1.0);
+        setArrow3D(aTotArrow, oPos, totVec, aTot * 1.0);
+
+        radLine.geometry.setFromPoints([
+          new THREE.Vector3(px, py, 3.6),
+          new THREE.Vector3(px + radDir.x * 7, py + radDir.y * 7, 3.6)
+        ]);
+        radLine.computeLineDistances();
+
+        return {
+          telemetry: [
+            { label: 'Kelajuan v', val: v.toFixed(1), unit: 'm/s', color: '#176B87' },
+            { label: 'Tangensial aₜ', val: `+${at.toFixed(2)}`, unit: 'm/s²', color: '#C87D12' },
+            { label: 'Radial aᵣ', val: (-ar).toFixed(2), unit: 'm/s²', color: '#7B3F8E' },
+            { label: 'Total |a|', val: aTot.toFixed(2), unit: 'm/s²', color: '#1E7F5C' }
+          ],
+          labels3D: [
+            { id: 'hill', text: `Puncak Bukit (r = ${R_hill} m)`, pos: new THREE.Vector3(0, peakY + 0.6, -3.5), color: '#1E7F5C' },
+            { id: 'at', text: `Tangensial aₜ = +${at.toFixed(1)} m/s²`, pos: oPos.clone().addScaledVector(tanDir, 2.8), color: '#C87D12' },
+            { id: 'ar', text: `Radial aᵣ = ${ar.toFixed(1)} m/s²`, pos: oPos.clone().addScaledVector(radDir, 2.8), color: '#7B3F8E' },
+            { id: 'atot', text: `Total |a| = ${aTot.toFixed(1)} m/s²`, pos: oPos.clone().add(new THREE.Vector3(0, 1.6, 0)), color: '#1E7F5C' }
+          ],
+          graph: null
+        };
+      }
+    };
+  }
+
+  // ---------- SKENARIO 2 & 3: TIKUNGAN JALAN DATAR (DIPERLAMBAT / KELAJUAN KONSTAN) ----------
+  const isBraking = (modeId === 'diperlambat_tikungan');
+  const R_turn = isBraking ? 18 : 16;
+  const startTheta = Math.PI * 0.14;
+  const endTheta = Math.PI * 0.86;
+  const centerZ = 10; // Pusat tikungan berada di (0, 0, centerZ)
+
+  // Permukaan Jalan Tikungan Datar Horizontal (RingGeometry di bidang XZ)
+  const roadRing = new THREE.Mesh(
+    new THREE.RingGeometry(R_turn - 3.3, R_turn + 3.3, 64, 1, startTheta, endTheta - startTheta).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x454A50, roughness: 0.82, side: THREE.DoubleSide })
+  );
+  roadRing.position.set(0, 0.05, centerZ);
+  roadRing.receiveShadow = true;
+  sceneRoot.add(roadRing);
+
+  // Garis tepi putih dalam & luar tikungan
+  const edgeMat = new THREE.MeshBasicMaterial({ color: 0xF4EBCE, side: THREE.DoubleSide });
+  [R_turn - 3.1, R_turn + 3.1].forEach(rad => {
+    const edge = new THREE.Mesh(new THREE.RingGeometry(rad - 0.14, rad + 0.14, 64, 1, startTheta, endTheta - startTheta).rotateX(-Math.PI / 2), edgeMat);
+    edge.position.set(0, 0.07, centerZ);
+    sceneRoot.add(edge);
+  });
+
+  // Marka tengah kuning putus-putus di tikungan
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xF5C400 });
+  const nDash = 18;
+  for (let i = 0; i < nDash; i++) {
+    const th = startTheta + ((i + 0.5) / nDash) * (endTheta - startTheta);
+    const dx = R_turn * Math.cos(th);
+    const dz = centerZ - R_turn * Math.sin(th);
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, 0.24), dashMat);
+    dash.position.set(dx, 0.08, dz);
+    dash.rotation.y = th + Math.PI / 2;
+    sceneRoot.add(dash);
+  }
+
+  // Rambu Tikungan Chevron (untuk pengereman) atau Kerucut Pembatas (untuk kelajuan konstan)
+  for (let i = 0; i < 6; i++) {
+    const th = startTheta + 0.15 + (i / 5) * (endTheta - startTheta - 0.3);
+    const rx = (R_turn + 4.4) * Math.cos(th);
+    const rz = centerZ - (R_turn + 4.4) * Math.sin(th);
+    if (isBraking) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x7A7F85 }));
+      pole.position.set(rx, 1.1, rz);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 0.14), new THREE.MeshStandardMaterial({ map: Textures.chevron, roughness: 0.4 }));
+      sign.position.set(rx, 2.1, rz);
+      sign.lookAt(0, 2.1, centerZ);
+      sceneRoot.add(pole, sign);
+    } else {
+      const cone = addBorderline(new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.15, 12), new THREE.MeshStandardMaterial({ color: 0xE65C1C, roughness: 0.5 })), 0x6B2505, 1.06);
+      cone.position.set(rx, 0.58, rz);
+      sceneRoot.add(cone);
+    }
+  }
+
+  // Pepohonan di sekitar luar tikungan
+  [[-22, -14], [-10, -19], [10, -19], [22, -14], [-25, 2], [25, 2]].forEach(([tx, tz]) => {
+    sceneRoot.add(createTree3D(tx, tz, 1.0));
+  });
+
+  // Penanda Pusat Kelengkungan O & Garis Jari-Jari Putus-Putus
+  const centerPin = addBorderline(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.4, 16), new THREE.MeshStandardMaterial({ color: 0x176B87 })), 0x0A3240, 1.06);
+  centerPin.position.set(0, 0.7, centerZ);
+  sceneRoot.add(centerPin);
+
+  const radLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x7B3F8E, dashSize: 0.7, gapSize: 0.45 }));
+  sceneRoot.add(radLine);
+
+  // Efek lampu rem menyala (khusus mode pengereman di tikungan)
+  const brakeGlow = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.36, 1.4), new THREE.MeshBasicMaterial({ color: 0xFF1E1E, transparent: true, opacity: 0.85 }));
+  brakeGlow.position.set(-1.78, 0.74, 0);
+  brakeGlow.visible = isBraking;
+  car.add(brakeGlow);
+
+  return {
+    defaultCam: { pos: [0, 27, 29], target: [0, 0, -2] },
+    update(dt) {
+      const at = isBraking ? (AppState.params.at ?? -2.0) : 0;
+      const v0 = AppState.params.v0 ?? (isBraking ? 16 : 11);
+      const arcLen = R_turn * (endTheta - startTheta);
+      const maxT = isBraking ? 3.8 : Math.max(2.2, arcLen / Math.max(4, v0));
+      const t = AppState.simTime % maxT;
+
+      const v = Math.max(2.5, v0 + at * t);
+      const s = v0 * t + 0.5 * at * t * t;
+      const th = Math.min(endTheta - 0.04, startTheta + s / R_turn);
+
+      // Mobil bergerak dari kanan-bawah ke kiri-atas menyusuri tikungan datar (berlawanan jarum jam)
+      const px = R_turn * Math.cos(th);
+      const pz = centerZ - R_turn * Math.sin(th);
+      car.position.set(px, 0.08, pz);
+
+      const tanDir = new THREE.Vector3(-Math.sin(th), 0, -Math.cos(th)).normalize();
+      const radDir = new THREE.Vector3(-Math.cos(th), 0, Math.sin(th)).normalize();
+
+      car.rotation.set(0, Math.atan2(-tanDir.z, tanDir.x), 0);
+      car.userData.wheels.forEach(w => w.rotation.z -= v * dt * 0.45);
+
+      const ar = (v * v) / R_turn;
+      const aTot = Math.hypot(at, ar);
+      const totVec = tanDir.clone().multiplyScalar(at).addScaledVector(radDir, ar);
+
+      const oPos = car.position.clone().add(new THREE.Vector3(0, 2.0, 0));
+      setArrow3D(vArrow, oPos, tanDir, Math.min(6.5, v * 0.34));
+      setArrow3D(atArrow, oPos, tanDir.clone().multiplyScalar(Math.sign(at) || 1), Math.abs(at) * 1.15);
+      setArrow3D(arArrow, oPos, radDir, Math.min(9.5, ar * 0.72));
+      setArrow3D(aTotArrow, oPos, totVec, Math.min(9.5, aTot * 0.72));
+
+      radLine.geometry.setFromPoints([
+        new THREE.Vector3(0, 0.25, centerZ),
+        new THREE.Vector3(px, 0.25, pz)
+      ]);
+      radLine.computeLineDistances();
+
+      const lbls = [
+        { id: 'ctr', text: `Pusat Tikungan O (r = ${R_turn} m)`, pos: new THREE.Vector3(0, 1.8, centerZ), color: '#176B87' },
+        { id: 'ar', text: `Radial aᵣ = ${ar.toFixed(1)} m/s²`, pos: oPos.clone().addScaledVector(radDir, 3.5), color: '#7B3F8E' }
+      ];
+      if (isBraking) {
+        lbls.push({ id: 'at', text: `Tangensial aₜ = ${at.toFixed(1)} m/s² (Rem)`, pos: oPos.clone().addScaledVector(tanDir, -3.2), color: '#C87D12' });
+        lbls.push({ id: 'atot', text: `Total |a| = ${aTot.toFixed(1)} m/s²`, pos: oPos.clone().add(new THREE.Vector3(0, 1.5, 0)), color: '#1E7F5C' });
+      } else {
+        lbls.push({ id: 'v', text: `Kelajuan Konstan v = ${v.toFixed(1)} m/s`, pos: oPos.clone().addScaledVector(tanDir, 3.2), color: '#176B87' });
+        lbls.push({ id: 'atot', text: `aₜ = 0 ⇒ a_total = aᵣ`, pos: oPos.clone().add(new THREE.Vector3(0, 1.5, 0)), color: '#1E7F5C' });
+      }
+
+      return {
+        telemetry: [
+          { label: 'Kelajuan v', val: v.toFixed(1), unit: 'm/s', color: '#176B87' },
+          { label: 'Tangensial aₜ', val: at.toFixed(2), unit: 'm/s²', color: '#C87D12' },
+          { label: 'Radial aᵣ', val: (-ar).toFixed(2), unit: 'm/s²', color: '#7B3F8E' },
+          { label: 'Total |a|', val: aTot.toFixed(2), unit: 'm/s²', color: '#1E7F5C' }
+        ],
+        labels3D: lbls,
+        graph: null
+      };
+    }
+  };
+}
+
+// ---------- MODUL 10: KECEPATAN RELATIF (SUNGAI & KERANGKA ACUAN) ----------
+function buildMod10(modeId) {
+  const riverW = 22;
+  const waterTex = Textures.water.clone(); waterTex.needsUpdate = true; waterTex.repeat.set(8, 3);
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(120, riverW), new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.25 }));
+  river.rotation.x = -Math.PI / 2; river.receiveShadow = true;
+  sceneRoot.add(river);
+
+  // Tepi selatan & utara
+  const bankMat = new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 });
+  const southBank = new THREE.Mesh(new THREE.BoxGeometry(120, 1.2, 18), bankMat);
+  southBank.position.set(0, -0.2, riverW / 2 + 9);
+  const northBank = new THREE.Mesh(new THREE.BoxGeometry(120, 1.2, 18), bankMat);
+  northBank.position.set(0, -0.2, -(riverW / 2 + 9));
+  sceneRoot.add(southBank, northBank);
+
+  // Dermaga kayu asal (Selatan) & target (Utara)
+  const dockMat = new THREE.MeshStandardMaterial({ color: 0x9C6B3B, roughness: 0.8 });
+  const dockS = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 3.5), dockMat);
+  dockS.position.set(-10, 0.35, riverW / 2 - 0.5);
+  const dockN = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 3.5), dockMat);
+  dockN.position.set(-10, 0.35, -(riverW / 2 - 0.5));
+  sceneRoot.add(dockS, dockN);
+
+  const boatA = createBoat3D(0xC84B31, 0x5E1E11);
+  const boatB = createBoat3D(0x176B87, 0x0A3240);
+  boatB.visible = (modeId === 'balapan_2_perahu');
+  sceneRoot.add(boatA, boatB);
+
+  const vbrArrow = createArrow3D(0x176B87, 0x0A3240);
+  const vreArrow = createArrow3D(0xC87D12, 0x5C3705);
+  const vbeArrow = createArrow3D(0xC84B31, 0x5E1E11);
+  sceneRoot.add(vbrArrow, vreArrow, vbeArrow);
+
+  return {
+    defaultCam: { pos: [-4, 24, 24], target: [-4, 0, 0] },
+    update(dt) {
+      const vBoat = AppState.params.vBoat ?? 10;
+      const vRiver = AppState.params.vRiver ?? 5;
+      const scale = 0.55;
+
+      // Animasi arus air
+      waterTex.offset.x -= vRiver * dt * 0.04;
+
+      const L = riverW - 3.0; // lebar efektif 3D
+      const vN_A = vBoat * scale;
+      const vE_A = vRiver * scale;
+      const tCrossA = L / vN_A;
+
+      const canCrossStraight = vBoat > vRiver;
+      const vN_B = canCrossStraight ? Math.sqrt(vBoat * vBoat - vRiver * vRiver) * scale : vN_A * 0.5;
+      const tCrossB = L / vN_B;
+
+      const cycle = Math.max(tCrossA, modeId === 'balapan_2_perahu' ? tCrossB : tCrossA) + 1.5;
+      const t = AppState.simTime % cycle;
+
+      if (modeId === 'lurus_utara') {
+        const tt = Math.min(t, tCrossA);
+        boatA.position.set(-10 + vE_A * tt, 0.1, (riverW / 2 - 1.5) - vN_A * tt);
+        boatA.rotation.y = 0;
+
+        const o = boatA.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+        setArrow3D(vbrArrow, o, new THREE.Vector3(0, 0, -1), vBoat * 0.45);
+        setArrow3D(vreArrow, o.clone().add(new THREE.Vector3(0, 0, -vBoat * 0.45)), new THREE.Vector3(1, 0, 0), vRiver * 0.45);
+        setArrow3D(vbeArrow, o, new THREE.Vector3(vRiver, 0, -vBoat), Math.hypot(vBoat, vRiver) * 0.45);
+      } else if (modeId === 'melawan_arus') {
+        const tt = Math.min(t, tCrossB);
+        const headingAng = canCrossStraight ? Math.asin(vRiver / vBoat) : 0;
+        boatA.position.set(-10, 0.1, (riverW / 2 - 1.5) - vN_B * tt);
+        boatA.rotation.y = headingAng;
+
+        const o = boatA.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+        const brDir = new THREE.Vector3(-Math.sin(headingAng), 0, -Math.cos(headingAng));
+        setArrow3D(vbrArrow, o, brDir, vBoat * 0.45);
+        setArrow3D(vreArrow, o.clone().addScaledVector(brDir, vBoat * 0.45), new THREE.Vector3(1, 0, 0), vRiver * 0.45);
+        setArrow3D(vbeArrow, o, new THREE.Vector3(0, 0, -1), Math.sqrt(Math.max(0, vBoat * vBoat - vRiver * vRiver)) * 0.45);
+      } else {
+        // Balapan 2 Perahu
+        const ttA = Math.min(t, tCrossA);
+        const ttB = Math.min(t, tCrossB);
+        boatA.position.set(-10 + vE_A * ttA, 0.1, (riverW / 2 - 1.5) - vN_A * ttA);
+        boatA.rotation.y = 0;
+
+        const headingAng = canCrossStraight ? Math.asin(vRiver / vBoat) : 0;
+        boatB.position.set(-10, 0.1, (riverW / 2 - 1.5) - vN_B * ttB);
+        boatB.rotation.y = headingAng;
+        vbrArrow.visible = vreArrow.visible = vbeArrow.visible = false;
+      }
+
+      // Transformasi Galilean Kamera (Kerangka Bumi vs Kerangka Sungai)
+      if (AppState.extraFlags.cameraFrame === 'river' && controls) {
+        const driftX = -4 + vE_A * Math.min(t, tCrossA);
+        controls.target.x = driftX;
+        camera.position.x = driftX;
+      }
+
+      const vRes = modeId === 'melawan_arus'
+        ? Math.sqrt(Math.max(0, vBoat * vBoat - vRiver * vRiver))
+        : Math.hypot(vBoat, vRiver);
+
+      return {
+        telemetry: [
+          { label: 'v_br (Perahu/Air)', val: vBoat.toFixed(1), unit: 'km/j', color: '#176B87' },
+          { label: 'v_rE (Arus)', val: vRiver.toFixed(1), unit: 'km/j', color: '#C87D12' },
+          { label: 'Resultan v_bE', val: vRes.toFixed(1), unit: 'km/j', color: '#C84B31' },
+          { label: 'Kerangka', val: AppState.extraFlags.cameraFrame === 'river' ? 'Sungai' : 'Bumi', unit: '', color: '#1E7F5C' }
+        ],
+        labels3D: [
+          { id: 'bA', text: modeId === 'balapan_2_perahu' ? 'Perahu A (Haluan Lurus)' : `Perahu (v_bE=${vRes.toFixed(1)} km/j)`, pos: boatA.position.clone().add(new THREE.Vector3(0, 1.8, 0)), color: '#C84B31' },
+          ...(modeId === 'balapan_2_perahu' ? [{ id: 'bB', text: 'Perahu B (Melawan Arus)', pos: boatB.position.clone().add(new THREE.Vector3(0, 1.8, 0)), color: '#176B87' }] : []),
+          { id: 'dockN', text: 'Target Seberang Utara', pos: dockN.position.clone().add(new THREE.Vector3(0, 1.0, 0)), color: '#1E7F5C' }
+        ],
+        graph: null
+      };
+    }
+  };
+}
+
+/* ============================================================================
+   7. RENDERER LABEL 3D PRESISI + GARIS PENUNJUK ANTI-TUMPUK (SVG)
+   ============================================================================ */
+function renderLabels3D(labels) {
+  const svg = document.getElementById('label-svg');
+  if (!svg) return;
+  if (!AppState.options.labels || !labels || labels.length === 0) {
+    svg.innerHTML = '';
+    return;
+  }
+  const w = svg.clientWidth, h = svg.clientHeight;
+  if (w === 0 || h === 0) return;
+
+  const projected = [];
+  labels.forEach((lbl, idx) => {
+    const p = lbl.pos.clone().project(camera);
+    if (p.z > 1) return;
+    const ax = (p.x * 0.5 + 0.5) * w;
+    const ay = (-p.y * 0.5 + 0.5) * h;
+    if (ax < 10 || ax > w - 10 || ay < 10 || ay > h - 10) return;
+    projected.push({
+      ax, ay,
+      lx: Math.min(w - 140, Math.max(12, ax + (idx % 2 === 0 ? 28 : -155))),
+      ly: Math.max(24, ay - 36 - idx * 14),
+      text: lbl.text,
+      color: lbl.color || '#2C241B'
+    });
+  });
+
+  // Relaksasi vertikal agar label tidak bertumpuk
+  projected.sort((a, b) => a.ly - b.ly);
+  for (let i = 1; i < projected.length; i++) {
+    if (projected[i].ly - projected[i - 1].ly < 26) {
+      projected[i].ly = projected[i - 1].ly + 26;
+    }
+  }
+
+  let html = '';
+  projected.forEach(item => {
+    const boxW = Math.min(195, item.text.length * 6.5 + 16);
+    const bx = Math.max(8, Math.min(w - boxW - 8, item.lx));
+    const by = Math.max(8, Math.min(h - 28, item.ly));
+    const cx = bx + boxW / 2, cy = by + 11;
+    html += `
+      <line x1="${item.ax}" y1="${item.ay}" x2="${cx}" y2="${cy}" stroke="${item.color}" stroke-width="1.6" stroke-dasharray="3,2" opacity="0.85"/>
+      <circle cx="${item.ax}" cy="${item.ay}" r="3.8" fill="${item.color}" stroke="#FFFDF7" stroke-width="1.5"/>
+      <rect x="${bx}" y="${by}" width="${boxW}" height="22" rx="6" fill="rgba(255,253,247,0.94)" stroke="${item.color}" stroke-width="1.4"/>
+      <text x="${bx + 8}" y="${by + 14.5}" font-family="Inter,sans-serif" font-size="10.5" font-weight="700" fill="#2C241B">${item.text}</text>
+    `;
+  });
+  svg.innerHTML = html;
+}
+
+/* ============================================================================
+   8. RENDERER GRAFIK REAL-TIME 2D OVERLAY (HiDPI / FHD TAJAM & JEJAK UTUH)
+   ============================================================================ */
+function renderGraph(gData) {
+  const widget = document.getElementById('graph-widget');
+  if (!AppState.options.graph || !gData) {
+    widget.style.display = 'none';
+    return;
+  }
+  widget.style.display = 'block';
+  document.getElementById('graph-title').textContent = gData.title;
+  if (AppState.graphMinimized) return;
+
+  const canvas = document.getElementById('graph-canvas');
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+  const cssW = canvas.clientWidth || 272;
+  const cssH = 170;
+  if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = cssW, H = cssH;
+  ctx.clearRect(0, 0, W, H);
+
+  const hasLegend = gData.legend && gData.legend.length > 0;
+  const padL = 34, padR = 12, padT = hasLegend ? 20 : 10, padB = 22;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  // Legenda Mini Tajam di Atas Grafik
+  if (hasLegend) {
+    let lx = padL;
+    ctx.font = '700 10px Inter, sans-serif';
+    gData.legend.forEach(item => {
+      ctx.fillStyle = item.color;
+      ctx.fillRect(lx, 5, 10, 3.5);
+      ctx.fillStyle = '#3D3226';
+      ctx.fillText(item.label, lx + 13, 10);
+      lx += ctx.measureText(item.label).width + 24;
+    });
+  }
+
+  // Grid & Sumbu
+  ctx.strokeStyle = '#E8DEC6'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+  }
+  ctx.strokeStyle = '#5A4B3A'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+
+  const minY = gData.minY ?? 0, maxY = gData.maxY ?? 50, maxT = Math.max(0.1, gData.maxT || 10);
+  const mapX = t => padL + Math.max(0, Math.min(1, t / maxT)) * plotW;
+  const mapY = y => H - padB - ((y - minY) / (maxY - minY)) * plotH;
+
+  // Garis nol jika rentang mencakup negatif dan positif
+  if (minY < 0 && maxY > 0) {
+    ctx.strokeStyle = 'rgba(44,36,27,0.4)'; ctx.lineWidth = 1.1; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, mapY(0)); ctx.lineTo(W - padR, mapY(0)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Label angka sumbu tajam
+  ctx.fillStyle = '#4A3E31';
+  ctx.font = '600 10px Inter, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(maxY.toFixed(0), padL - 5, padT + 7);
+  if (minY < 0 && maxY > 0) ctx.fillText('0', padL - 5, mapY(0) + 3);
+  ctx.fillText(minY.toFixed(0), padL - 5, H - padB + 2);
+  ctx.textAlign = 'left';
+  ctx.fillText('0', padL, H - 6);
+  ctx.textAlign = 'right';
+  ctx.fillText(`t (${maxT.toFixed(0)}s)`, W - padR, H - 6);
+  ctx.textAlign = 'left';
+
+  const hist = gData.history || [];
+  if (hist.length < 1) return;
+
+  // Clipping ke area plot agar garis singgung tidak keluar kotak grafik
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT - 2, plotW + 2, plotH + 4);
+  ctx.clip();
+
+  const drawCurve = (getter, color, width) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    hist.forEach((p, i) => {
+      const x = mapX(p.t), y = mapY(getter(p));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    const last = hist[hist.length - 1];
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(mapX(last.t), mapY(getter(last)), 3.2, 0, Math.PI * 2); ctx.fill();
+  };
+
+  if (gData.type === 'xt' || gData.type === 'yt') {
+    drawCurve(p => p.x, '#C84B31', 2.4);
+
+    // Sekan (biru) & Singgung (hijau) untuk modul 1
+    if (gData.type === 'xt') {
+      ctx.strokeStyle = '#176B87'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(mapX(0), mapY(gData.xi)); ctx.lineTo(mapX(gData.curT), mapY(gData.curX)); ctx.stroke();
+      const dtTan = maxT * 0.14;
+      ctx.strokeStyle = '#1E7F5C'; ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(mapX(gData.curT - dtTan), mapY(gData.curX - gData.curV * dtTan));
+      ctx.lineTo(mapX(gData.curT + dtTan), mapY(gData.curX + gData.curV * dtTan));
+      ctx.stroke();
+    }
+  } else if (gData.type === 'vt_at') {
+    drawCurve(p => p.a, '#7B3F8E', 1.8);
+    drawCurve(p => p.v, '#C84B31', 2.4);
+  } else if (gData.type === 'chase') {
+    drawCurve(p => p.x1, '#C84B31', 2.3);
+    drawCurve(p => p.x2, '#176B87', 2.3);
+  }
+
+  ctx.restore();
+}
+
+/* ============================================================================
+   9. KONTROL UI, NAVIGASI TAB/MODUL, & PEMBARUAN PANEL KANAN DINAMIS
+   ============================================================================ */
+function getCurrentModule() {
+  return MODULES.find(m => m.id === AppState.activeModuleId) || MODULES[0];
+}
+function getCurrentMode() {
+  const m = getCurrentModule();
+  return m.modes.find(md => md.id === AppState.activeModeId) || m.modes[0];
+}
+
+function switchTab(tab) {
+  AppState.activeTab = tab;
+  document.getElementById('tab-1d').classList.toggle('active', tab === '1d');
+  document.getElementById('tab-2d').classList.toggle('active', tab === '2d');
+  const firstMod = MODULES.find(m => m.tab === tab);
+  if (firstMod) selectModule(firstMod.id);
+}
+
+function renderSubmenu() {
+  const bar = document.getElementById('submenu-bar');
+  const list = MODULES.filter(m => m.tab === AppState.activeTab);
+  bar.innerHTML = list.map(m => {
+    const activeCls = m.id === AppState.activeModuleId ? (AppState.activeTab === '1d' ? 'active-1d' : 'active-2d') : '';
+    return `<button class="mod-pill ${activeCls}" onclick="selectModule('${m.id}')">${m.name}</button>`;
+  }).join('');
+}
+
+function selectModule(modId) {
+  AppState.activeModuleId = modId;
+  const mod = getCurrentModule();
+  AppState.activeModeId = mod.modes[0].id;
+  renderSubmenu();
+  selectMode(AppState.activeModeId);
+}
+
+function selectMode(modeId) {
+  AppState.activeModeId = modeId;
+  const mod = getCurrentModule();
+  const mode = getCurrentMode();
+
+  // Inisialisasi parameter default mode ini
+  AppState.params = {};
+  (mode.params || []).forEach(p => { AppState.params[p.id] = p.val; });
+
+  // Render daftar mode di panel kiri
+  document.getElementById('mode-list').innerHTML = mod.modes.map(md => `
+    <button class="mode-btn ${md.id === modeId ? 'active' : ''}" onclick="selectMode('${md.id}')">
+      <span>${md.id === modeId ? '●' : '○'}</span>
+      <span>${md.label}</span>
+    </button>
+  `).join('');
+
+  // Render slider parameter
+  const pCont = document.getElementById('params-container');
+  if (!mode.params || mode.params.length === 0) {
+    pCont.innerHTML = `<p class="text-[11.5px] italic text-[#6B5B47]">Profil gerak standar aktif otomatis. Amati perubahan vektor &amp; grafik secara langsung.</p>`;
+  } else {
+    pCont.innerHTML = mode.params.map(p => `
+      <div>
+        <div class="flex justify-between text-[11.5px] font-semibold mb-1">
+          <span class="text-[#3D3226]">${p.label}</span>
+          <span id="val-${p.id}" class="font-bold text-[#C84B31]">${p.val} ${p.unit}</span>
+        </div>
+        <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.val}"
+          oninput="updateParam('${p.id}', this.value, '${p.unit}')" />
+      </div>
+    `).join('');
+  }
+
+  // Tombol aksi ekstra spesifik modul
+  const extra = document.getElementById('extra-actions');
+  extra.innerHTML = '';
+  if (mod.id === 'm6_vektor2d' && modeId === 'air_hockey') {
+    extra.innerHTML = `<button onclick="AppState.extraFlags.puffTriggered=true" class="w-full py-1.5 rounded-lg text-xs font-bold text-white" style="background:#176B87;">💨 Beri Tiupan Udara (+Y)</button>`;
+  } else if (mod.id === 'm7_proyektil' && modeId === 'datar') {
+    extra.innerHTML = `<button onclick="AppState.extraFlags.showCompAngles=!AppState.extraFlags.showCompAngles" class="w-full py-1.5 rounded-lg text-xs font-bold text-white" style="background:#C87D12;">🌈 Toggle 5 Sudut Komplementer</button>`;
+  } else if (mod.id === 'm10_relatif') {
+    extra.innerHTML = `
+      <div class="flex gap-1.5">
+        <button onclick="AppState.extraFlags.cameraFrame='earth'; resetCamera()" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold border border-[#1E7F5C] bg-[#EAF5EC] text-[#145C43]">🌍 Kerangka Bumi</button>
+        <button onclick="AppState.extraFlags.cameraFrame='river'" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold border border-[#176B87] bg-[#E8F3F8] text-[#115369]">🌊 Kerangka Sungai</button>
+      </div>`;
+  }
+
+  // Render Panel Kanan (Penjelasan Konsep & Proses Spesifik Dinamis)
+  renderExplanation(mode);
+  document.getElementById('key-fact-strip').textContent = '💡 ' + mode.keyFact;
+
+  // Bangun ulang simulasi 3D
+  buildSimulation(mod.id, mode.id);
+}
+
+function updateParam(id, val, unit) {
+  AppState.params[id] = parseFloat(val);
+  const el = document.getElementById('val-' + id);
+  if (el) el.textContent = `${val} ${unit}`;
+}
+
+function renderExplanation(mode) {
+  const eqHtml = (mode.equations || []).map(eq => `<div class="math-box">${eq}</div>`).join('');
+  document.getElementById('explanation-content').innerHTML = `
+    <div class="flex items-center gap-2">
+      <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold text-white" style="background: linear-gradient(135deg, #C84B31, #C87D12);">
+        ${mode.badge}
+      </span>
+    </div>
+    <h2 class="text-sm font-extrabold text-[#2C241B] leading-snug">${mode.title}</h2>
+
+    <div class="concept-card card-ivory">
+      <div class="font-bold text-[#8A5207] text-[11px] uppercase tracking-wider mb-1">Konsep Inti</div>
+      <p>${mode.coreConcept}</p>
+    </div>
+
+    <div class="concept-card card-sage">
+      <div class="font-bold text-[#145C43] text-[11px] uppercase tracking-wider mb-1">Analisis Proses Aktif</div>
+      <p>${mode.processAnalysis}</p>
+    </div>
+
+    <div class="concept-card card-sky">
+      <div class="font-bold text-[#115369] text-[11px] uppercase tracking-wider mb-1">Persamaan Kinematika</div>
+      ${eqHtml}
+    </div>
+
+    <div class="concept-card card-peach">
+      <div class="font-bold text-[#9E341E] text-[11px] uppercase tracking-wider mb-1">Poin Penting &amp; Cegah Miskonsepsi</div>
+      <p>${mode.misconception}</p>
+    </div>
+  `;
+}
+
+function togglePlay() {
+  AppState.isPlaying = !AppState.isPlaying;
+  const btn = document.getElementById('btn-play');
+  btn.textContent = AppState.isPlaying ? '⏸ Jeda' : '▶ Putar';
+  btn.style.background = AppState.isPlaying ? '#1E7F5C' : '#C84B31';
+}
+
+function resetSim() {
+  AppState.simTime = 0;
+  buildSimulation(AppState.activeModuleId, AppState.activeModeId);
+}
+
+function setSpeed(spd) {
+  AppState.simSpeed = spd;
+  document.querySelectorAll('.spd-btn').forEach(b => {
+    const active = parseFloat(b.dataset.spd) === spd;
+    b.style.background = active ? '#C84B31' : '#FAF5E8';
+    b.style.color = active ? '#FFFDF7' : '#4A3E31';
+    b.style.borderColor = active ? '#C84B31' : '#DECFAF';
+  });
+}
+
+function toggleOption(key, val) {
+  AppState.options[key] = val;
+}
+
+function resetCamera() {
+  if (activeSim && activeSim.defaultCam) {
+    setCameraView(activeSim.defaultCam.pos, activeSim.defaultCam.target);
+  }
+}
+
+function toggleGraphMinimize() {
+  AppState.graphMinimized = !AppState.graphMinimized;
+  document.getElementById('graph-body').style.display = AppState.graphMinimized ? 'none' : 'block';
+  document.getElementById('btn-graph-min').textContent = AppState.graphMinimized ? '+' : '−';
+}
+
+function updateTelemetryUI(items) {
+  const strip = document.getElementById('telemetry-strip');
+  strip.innerHTML = (items || []).map(it => `
+    <div class="tele-item">
+      <span class="tele-label">${it.label}:</span>
+      <span class="tele-val" style="color:${it.color}">${it.val} <small class="font-semibold text-[10.5px]">${it.unit}</small></span>
+    </div>
+  `).join('');
+}
+
+/* ============================================================================
+   10. LOOP ANIMASI UTAMA (60 FPS)
+   ============================================================================ */
+let teleFrame = 0;
+function animateLoop() {
+  requestAnimationFrame(animateLoop);
+  const rawDt = Math.min(0.05, clock.getDelta());
+  const dt = AppState.isPlaying ? rawDt * AppState.simSpeed : 0;
+  AppState.simTime += dt;
+
+  if (controls) controls.update();
+
+  if (activeSim && activeSim.update) {
+    const res = activeSim.update(dt);
+    if (res) {
+      if (!activeSim.is2D) renderLabels3D(res.labels3D);
+      if (teleFrame % 2 === 0) {
+        updateTelemetryUI(res.telemetry);
+        renderGraph(res.graph);
+      }
+      teleFrame++;
+    }
+  }
+  if (!activeSim || !activeSim.is2D) {
+    renderer.render(scene, camera);
+  }
+}
+
+window.onload = function () {
+  try {
+    initTextures();
+    initThree();
+    switchTab('1d');
+    animateLoop();
+  } catch (err) {
+    console.error('Kesalahan inisialisasi simulasi 3D:', err);
+  }
+};
+</script>
+</body>
+</html>
